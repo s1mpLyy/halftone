@@ -1,6 +1,6 @@
 # halftone-editor
 
-Layered image editing for the browser, as a library. It is the engine of the [Halftone](https://github.com/s1mplyy/halftone) photo editor without its UI: the same layer model, compositor, undo history and file formats, so an edit made here gives the same pixels as in the app.
+Layered image editing for the browser, as a library. It is the engine of the [Halftone](https://github.com/s1mplyy/halftone) photo editor ([live demo](https://photo-editor.hamzawi.dev/)) without its UI: the same layer model, compositor, undo history and file formats, so an edit made here gives the same pixels as in the app.
 
 - Open PNG, JPEG, WebP, GIF, BMP, TIFF, SVG, PSD and `.halftone` projects, or any canvas, `<img>`, `ImageBitmap` or `ImageData`.
 - Layers with 17 blend modes, opacity, masks, clipping, groups, editable text and shapes, layer styles (drop shadow, stroke, glows, bevel, color overlay).

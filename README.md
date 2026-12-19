@@ -2,6 +2,8 @@
 
 A layered photo editor that runs entirely in the browser. There is no server and no account: images are opened, edited and saved on your device, and the AI tools run locally too, so nothing is uploaded.
 
+**Live demo: [photo-editor.hamzawi.dev](https://photo-editor.hamzawi.dev/)**
+
 - Layers, masks, 17 blend modes, adjustment layers, layer styles, editable text and shapes
 - Brushes, healing, clone stamp, selections, free transform, warp and liquify
 - Opens and saves PSD (with layers, editable text and layer effects), PNG, JPEG, WebP, GIF, TIFF, BMP, SVG and PDF export
@@ -80,7 +82,7 @@ What any host needs:
 2. **Upload all of `dist/`**, at the site root or in a subfolder. Paths are relative, and the service worker's scope is the folder it's served from.
 3. **Caching headers (recommended).** `sw.js`, `index.html` and `manifest.webmanifest` should be revalidated (`Cache-Control: no-cache`) so new versions are noticed quickly; `assets/*` have content hashes in their names and can be cached forever. Browsers always re-check `sw.js` itself, so a host that can't set headers still updates, just a little later. `dist/_headers` sets all of this on Netlify and Cloudflare (Workers or Pages).
 
-**Cloudflare Workers (recommended, config included):** `wrangler.jsonc` serves `dist/` as static assets, and `dist/_headers` applies. In the Cloudflare dashboard go to **Workers & Pages → Create → Import a repository**, pick this repo, and use build command `npm run build` and deploy command `npx wrangler deploy`. Every push to `main` then redeploys to `https://halftone.<your-subdomain>.workers.dev`. From a machine instead: `npm run build && npx wrangler login && npx wrangler deploy`.
+**Cloudflare Workers (recommended, config included):** `wrangler.jsonc` serves `dist/` as static assets, and `dist/_headers` applies. In the Cloudflare dashboard go to **Workers & Pages → Create → Import a repository**, pick this repo, and use build command `npm run build` and deploy command `npx wrangler deploy`. Every push to `main` then redeploys to `https://halftone.<your-subdomain>.workers.dev` (the live demo at [photo-editor.hamzawi.dev](https://photo-editor.hamzawi.dev/) is deployed this way, on a custom domain). From a machine instead: `npm run build && npx wrangler login && npx wrangler deploy`.
 
 **Cloudflare Pages:** connect the repository with build command `npm run build` and output directory `dist`, or upload a local build with `npx wrangler pages deploy dist`.
 

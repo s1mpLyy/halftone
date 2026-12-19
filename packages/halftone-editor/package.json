@@ -47,7 +47,7 @@
     "url": "git+https://github.com/s1mplyy/halftone.git",
     "directory": "packages/halftone-editor"
   },
-  "homepage": "https://github.com/s1mplyy/halftone/tree/main/packages/halftone-editor#readme",
+  "homepage": "https://photo-editor.hamzawi.dev/",
   "bugs": {
     "url": "https://github.com/s1mplyy/halftone/issues"
   },
