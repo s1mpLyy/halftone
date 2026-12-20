@@ -21,6 +21,7 @@ import { pickColorDialog } from './ui/colorpicker';
 import { dialogOpen, dialog } from './ui/dialog';
 import { closeMenus } from './ui/menu';
 import { aiModel, setAiModel, MODEL_URLS } from './ai/segment';
+import { sampleRow, showTips, hideTips, openSample } from './ui/firstrun';
 
 /** Model used by Select > Subject, the Object Selection tool and Remove background. */
 const aiModelMenu = (): MenuItem => ({ label: 'AI quality', submenu: () => [
@@ -168,7 +169,7 @@ const menus = menubar([
     { label: 'New guide…', enabled: hasDoc, action: A.addGuide },
     { label: 'Clear guides', enabled: hasDoc, action: A.clearGuides },
   ] },
-  { label: 'Help', items: () => [{ label: 'Keyboard shortcuts', action: D.shortcutsDialog }, { label: 'About Halftone', action: D.aboutDialog }] },
+  { label: 'Help', items: () => [{ label: 'Getting started tips', action: () => showTips(work, D.shortcutsDialog, true) }, { label: 'Keyboard shortcuts', action: D.shortcutsDialog }, { label: 'About Halftone', action: D.aboutDialog }] },
 ]);
 
 const brand = el('div', { class: 'brand', html: ICONS.logo + '<span>Halftone</span>' });
@@ -238,6 +239,7 @@ function renderTabs() {
   work.classList.toggle('empty', !app.doc);
   document.title = app.doc ? `${app.doc.name}${app.doc.dirty ? ' •' : ''} · Halftone` : 'Halftone · Photo Editor';
   welcome.style.display = app.doc ? 'none' : '';
+  if (app.doc) showTips(work, D.shortcutsDialog); else hideTips(false);
 }
 const welcome = el('div', { class: 'welcome' },
   el('div', { class: 'wl-logo', html: ICONS.logo.replace(/width="22" height="22"/, 'width="64" height="64"') }),
@@ -245,9 +247,10 @@ const welcome = el('div', { class: 'welcome' },
   el('p', {}, 'A photo editor that runs entirely in your browser. Nothing is uploaded.'),
   el('div', { class: 'wl-actions' },
     el('button', { class: 'btn primary big', onclick: openWithPicker }, 'Open image…'),
-    el('button', { class: 'btn big', onclick: D.newDocDialog }, 'New image…'),
-    el('button', { class: 'btn big', onclick: () => demoDoc() }, 'Try a sample')),
-  el('p', { class: 'hint' }, 'Or drop files anywhere, or paste an image with Ctrl+V. Opens PNG, JPEG, WebP, GIF, BMP, TIFF, SVG and PSD.'));
+    el('button', { class: 'btn big', onclick: D.newDocDialog }, 'New image…')),
+  el('p', { class: 'hint' }, 'Or drop files anywhere, or paste an image with Ctrl+V. Opens PNG, JPEG, WebP, GIF, BMP, TIFF, SVG, PSD and more.'),
+  el('h2', { class: 'wl-sub' }, 'No photo handy? Try a sample'),
+  sampleRow(() => demoDoc()));
 work.append(welcome);
 
 let cursorPos = '';
@@ -280,11 +283,15 @@ app.events.on('view', renderStatus);
 renderTabs();
 
 // ---------------- toasts ----------------
+// Errors stay longer (they're longer and need reading) and close on click.
 app.events.on('toast', t => {
-  const n = el('div', { class: 'toast ' + (t.kind || 'info') }, t.text);
+  const err = t.kind === 'error';
+  const n = el('div', { class: 'toast ' + (t.kind || 'info'), role: err ? 'alert' : 'status', title: 'Click to dismiss' }, t.text);
+  const ms = err ? Math.max(6000, Math.min(12000, t.text.length * 60)) : 3200;
+  const out = () => { n.classList.add('out'); setTimeout(() => n.remove(), 500); };
+  n.onclick = out;
   toasts.append(n);
-  setTimeout(() => n.classList.add('out'), 3200);
-  setTimeout(() => n.remove(), 3700);
+  setTimeout(out, ms);
 });
 
 // ---------------- keyboard ----------------
@@ -446,5 +453,5 @@ import * as RENDER from './render/composite';
 import * as FSA from './io/fsa';
 import * as STORAGE from './io/storage';
 import * as PROJECT from './io/project';
-(window as any).__halftone = { app, view, demoDoc, A, D, AI: { aiModel, setAiModel, MODEL_URLS }, IO, PSD, DOCOPS, FSA, STORAGE, PROJECT, DOCM, RENDER, setTool, ADJUSTMENTS, FILTERS, newLayer, refreshVector, compositeNew };
+(window as any).__halftone = { app, view, demoDoc, openSample: (id: string) => openSample(id, demoDoc), showTips: () => showTips(work, D.shortcutsDialog, true), A, D, AI: { aiModel, setAiModel, MODEL_URLS }, IO, PSD, DOCOPS, FSA, STORAGE, PROJECT, DOCM, RENDER, setTool, ADJUSTMENTS, FILTERS, newLayer, refreshVector, compositeNew };
 initPWA();

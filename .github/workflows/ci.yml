@@ -57,6 +57,7 @@ jobs:
           for i in $(seq 50); do curl -sf http://localhost:4173/ >/dev/null && exit 0; sleep 0.2; done
           echo "vite preview did not start"; exit 1
       - run: node e2e/full.mjs
+      - run: node e2e/firstrun.mjs
       - run: node e2e/psd.mjs
       - run: node e2e/region.mjs
       - run: node e2e/fastpaths.mjs

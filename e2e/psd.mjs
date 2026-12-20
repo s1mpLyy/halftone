@@ -7,6 +7,7 @@ import assert from 'node:assert/strict';
 
 const b = await chromium.launch({ executablePath: process.env.CHROME || '/usr/bin/google-chrome', args: ['--no-sandbox'] });
 const p = await b.newPage({ viewport: { width: 1280, height: 800 } });
+await p.addInitScript(() => { try { localStorage.setItem('halftone.tips-seen', '1'); } catch {} }); // the first-run tips card is checked in its own context
 const errs = [];
 p.on('pageerror', e => errs.push(e.message));
 await p.goto(process.env.URL || 'http://localhost:4173/');

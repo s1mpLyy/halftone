@@ -8,6 +8,7 @@ import { select, slider, checkbox } from '../ui/controls';
 import { readPSDFile, writePSDFile } from './psd';
 import { deserialize, saveProjectFile } from './project';
 import { cannotPaint, pixelEdit } from '../core/edit';
+import { openErrorMessage, exportErrorMessage } from './errors';
 
 export const OPEN_ACCEPT = '.png,.jpg,.jpeg,.webp,.gif,.bmp,.tif,.tiff,.psd,.svg,.avif,.ico,.halftone,image/*';
 
@@ -39,7 +40,7 @@ export async function openFiles(files: File[], handles: (FileSystemFileHandle | 
       out.push(doc);
     } catch (err: any) {
       console.error(err);
-      app.toast(`Couldn’t open ${f.name}: ${err?.message || err}`, 'error');
+      app.toast(await describeOpenError(f, f.name, err), 'error');
     }
   }
   return out;
@@ -56,9 +57,16 @@ export async function placeFiles(files: (File | Blob)[], names?: string[]) {
       if (ext(name) === 'psd') { const { doc } = readPSDFile(await f.arrayBuffer(), name); c = compositeNew(doc); }
       else c = await decodeImage(f, name);
       placeCanvas(c, baseName(name));
-    } catch (err: any) { app.toast(`Couldn’t place ${name}: ${err?.message || err}`, 'error'); }
+    } catch (err: any) { console.error(err); app.toast((await describeOpenError(f, name, err)).replace('Couldn’t open', 'Couldn’t place'), 'error'); }
   }
 }
+/** A plain-language message for a file that failed to open, looking at its first bytes to name the format. */
+export async function describeOpenError(f: Blob, name: string, err: unknown): Promise<string> {
+  let head: Uint8Array | undefined;
+  try { head = new Uint8Array(await f.slice(0, 16).arrayBuffer()); } catch { /* unreadable */ }
+  return openErrorMessage(name, err, { size: f.size, head });
+}
+
 export function placeCanvas(c: Canvas, name: string, at?: { x: number; y: number }) {
   const d = app.doc!;
   d.transact('Place ' + name, () => {
@@ -69,8 +77,11 @@ export function placeCanvas(c: Canvas, name: string, at?: { x: number; y: number
   });
 }
 
-export async function saveAs(doc: Doc, fmt: Fmt, quality = 0.9, k = 1) {
-  const blob = await exportDoc(doc, fmt, quality, k);
+/** Downloads the image in `fmt`. Shows a message and returns null when encoding fails. */
+export async function saveAs(doc: Doc, fmt: Fmt, quality = 0.9, k = 1): Promise<Blob | null> {
+  let blob: Blob;
+  try { blob = await exportDoc(doc, fmt, quality, k); }
+  catch (err) { console.error(err); app.toast(exportErrorMessage(doc.name, EXT[fmt], err), 'error'); return null; }
   downloadBlob(blob, `${doc.name}.${EXT[fmt]}`);
   if (fmt === 'psd' || fmt === 'halftone') { doc.dirty = false; app.events.emit('docs'); }
   return blob;
@@ -95,7 +106,7 @@ export function exportDialog(initial: Fmt = 'png') {
         prev.width = Math.max(1, Math.round(bmp.width * k)); prev.height = Math.max(1, Math.round(bmp.height * k));
         ctx2d(prev).drawImage(bmp, 0, 0, prev.width, prev.height);
       }
-    } catch (e: any) { info.textContent = 'Preview failed: ' + (e?.message || e); }
+    } catch (e: any) { if (t === token) info.textContent = exportErrorMessage('this image', EXT[o.fmt], e); }
   };
   let tm: any; const later = () => { clearTimeout(tm); tm = setTimeout(update, 250); };
   dialog('Export', [
@@ -103,7 +114,7 @@ export function exportDialog(initial: Fmt = 'png') {
     slider('Quality', o, 'quality', 0.05, 1, 0.01, later),
     slider('Scale', o, 'scale', 0.05, 4, 0.05, later, '×'),
     info, prev,
-  ], { ok: 'Download', onOk: async () => { await saveAs(d, o.fmt, o.quality, o.scale); } });
+  ], { ok: 'Download', onOk: async () => { if (!(await saveAs(d, o.fmt, o.quality, o.scale))) return false; } });
   update();
 }
 
@@ -169,7 +180,9 @@ export async function paste() {
   app.toast('Clipboard has no image. Press Ctrl+V in the page to paste from other apps.', 'error');
 }
 export async function pasteBlob(b: Blob) {
-  const c = await decodeImage(b, 'pasted.' + (b.type.split('/')[1] || 'png'));
+  let c: Canvas;
+  try { c = await decodeImage(b, 'pasted.' + (b.type.split('/')[1] || 'png')); }
+  catch (err) { console.error(err); app.toast('Couldn’t paste: the clipboard image is in a format this browser can’t read. Try copying it as PNG, or save it and open the file.', 'error'); return; }
   if (!app.doc) newFromCanvas(c, 'Pasted');
   else placeCanvas(c, 'Pasted');
 }

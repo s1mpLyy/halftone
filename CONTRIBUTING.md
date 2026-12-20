@@ -85,6 +85,7 @@ By contributing you agree that your contributions are licensed under the project
 With `npx vite preview --port 4173` running on a fresh build:
 
 - `npm run e2e:region` (also part of `npm run e2e`) checks that dirty-region and tiled rendering give exactly the same pixels as a full composite (tiles, odd regions, live strokes, brush/eraser/mask/dodge/smudge edits, undo/redo, styled layers).
+- `npm run e2e:firstrun` (also part of `npm run e2e`) checks the start screen samples (including offline), the one-time tips card and the messages for failed opens, pastes and exports. The messages themselves live in `src/io/errors.ts` with unit tests in `test/errors.test.ts`. Sample photos and their rights are listed in `public/samples/README.md`; add only public domain or CC0 images there.
 - `npm run e2e:fast` (also part of `npm run e2e`) checks that the fast compositing paths (adjustment-layer shortcuts, per-layer content bounds) give exactly the bytes of the plain reference paths, for every adjustment type with opacity/masks/clipping and every blend mode. `GOLDEN=file.json` compares against hashes saved with `HASHES=file.json` from another build.
 - `npm run bench` times a 24 MP (6000×4000) layered document: full composite, brush-stroke frames, commit, undo/redo, and hiding a layer. `W=` / `H=` change the size.
 

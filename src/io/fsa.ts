@@ -4,6 +4,7 @@ import { app } from '../core/app';
 import type { Doc } from '../core/doc';
 import { openFiles, pickFiles, exportDoc, saveAs, ext, baseName, EXT, type Fmt } from './files';
 import { addRecent } from './storage';
+import { exportErrorMessage } from './errors';
 
 export const canPickFiles = () => typeof window.showOpenFilePicker === 'function';
 export const canSaveFiles = () => typeof window.showSaveFilePicker === 'function';
@@ -62,7 +63,7 @@ export async function openHandles(handles: readonly FileSystemHandle[]): Promise
     try {
       if (!(await permitted(h, 'read'))) { app.toast(`No permission to read ${h.name}`, 'error'); continue; }
       files.push(await h.getFile()); kept.push(h);
-    } catch (e: any) { app.toast(`Couldn’t open ${h.name}: ${e?.message || e}`, 'error'); }
+    } catch (e: any) { app.toast(`Couldn’t open ${h.name}. ${e?.name === 'NotFoundError' ? 'It was moved or deleted since you last opened it.' : 'The browser couldn’t read it' + (e?.message ? ` (${e.message})` : '') + '.'}`, 'error'); }
   }
   const docs = await openFiles(files, kept);
   for (const d of docs) if (d.fileHandle) await addRecent(d.fileHandle);
@@ -98,7 +99,7 @@ export async function save(doc: Doc) {
     try { await writeTo(doc, doc.fileHandle, fmt); return; }
     catch (e: any) {
       if (isAbort(e)) return;
-      app.toast(`Couldn’t save to ${doc.fileHandle.name}: ${e?.message || e}. Choose where to save instead.`, 'error');
+      app.toast(`${exportErrorMessage(doc.fileHandle.name, fmt, e).replace(/^Couldn’t export (.*) as \w+\./, 'Couldn’t save to $1.')} Choose where to save instead.`, 'error');
     }
   }
   await saveAsPicker(doc, fmt || 'halftone');
@@ -123,5 +124,5 @@ export async function saveAsPicker(doc: Doc, prefer: Fmt = 'halftone') {
     await writeTo(doc, handle, fmt);
     doc.name = baseName(handle.name);
     app.events.emit('docs');
-  } catch (e: any) { if (!isAbort(e)) app.toast(`Couldn’t save ${handle.name}: ${e?.message || e}`, 'error'); }
+  } catch (e: any) { if (!isAbort(e)) app.toast(exportErrorMessage(handle.name, fmt, e).replace(/^Couldn’t export (.*) as \w+\./, 'Couldn’t save $1.'), 'error'); }
 }

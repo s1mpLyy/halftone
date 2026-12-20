@@ -8,6 +8,7 @@ import { writePsd } from 'ag-psd';
 
 const b = await chromium.launch({ executablePath: process.env.CHROME || '/usr/bin/google-chrome', args: ['--no-sandbox'] });
 const ctx = await b.newContext({ viewport: { width: 1440, height: 900 }, acceptDownloads: true });
+await ctx.addInitScript(() => { try { localStorage.setItem('halftone.tips-seen', '1'); } catch {} }); // the first-run tips card is checked in its own context
 const p = await ctx.newPage();
 let errs = [];
 p.on('console', m => { if (m.type() === 'error') errs.push('console: ' + m.text()); });

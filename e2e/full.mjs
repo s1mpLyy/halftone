@@ -2,6 +2,7 @@ import { chromium } from 'playwright-core';
 const URL_ = process.env.URL || 'http://localhost:4173/';
 const b = await chromium.launch({ executablePath: process.env.CHROME || '/usr/bin/google-chrome', args: ['--no-sandbox'] });
 const ctx = await b.newContext({ viewport: { width: 1440, height: 900 }, acceptDownloads: true });
+await ctx.addInitScript(() => { try { localStorage.setItem('halftone.tips-seen', '1'); } catch {} }); // the first-run tips card is checked in its own context
 const p = await ctx.newPage();
 const errs = [];
 const aiRequests = [];
@@ -10,7 +11,7 @@ p.on('console', m => { if (m.type() === 'error') errs.push('console: ' + m.text(
 p.on('pageerror', e => errs.push('pageerror: ' + e.message + ' @ ' + (e.stack||'').split('\n')[1]));
 await p.goto(URL_);
 await p.waitForTimeout(500);
-await p.click('text=Try a sample'); await p.waitForTimeout(500);
+await p.click('.sample[data-sample=poster]'); await p.waitForTimeout(500);
 const box = await p.locator('.view-canvas').boundingBox();
 const H = 'window.__halftone';
 const step = async (name, fn) => { const before = errs.length; const t0 = Date.now(); try { await Promise.race([fn(), new Promise((_, r) => setTimeout(() => r(new Error('timeout')), 15000))]); } catch (e) { errs.push(name + ' THREW ' + e.message.split('\n')[0]); } await p.waitForTimeout(150); if (errs.length > before) console.log('FAIL', name, errs.slice(before).join(' | ')); else console.log('ok  ', name, Date.now() - t0 + 'ms'); };
@@ -180,7 +181,7 @@ await step('offline reload via service worker', async () => {
     await p.reload(); await p.waitForSelector('.welcome', { timeout: 5000 });
     const r = await p.evaluate(`({ app: !!window.__halftone, sw: !!navigator.serviceWorker.controller, worker: typeof Worker })`);
     if (!r.app || !r.sw || online !== 'served') throw new Error(JSON.stringify({ ...r, online }));
-    await p.click('text=Try a sample'); await p.waitForTimeout(300);
+    await p.click('.sample[data-sample=poster]'); await p.waitForTimeout(300);
     await step('filter offline (web worker)', async () => { await p.evaluate(`${H}.D.filterDialog(${H}.FILTERS[0])`); await ok(); });
     await aiStep('select subject offline (AI files cached on first use)', async () => {
       const cached = await p.evaluate(`caches.keys().then(async ks => { const k = ks.find(k => k.startsWith('halftone-ondemand-')); return k ? (await (await caches.open(k)).keys()).map(r => r.url.split('/').pop()) : []; })`);

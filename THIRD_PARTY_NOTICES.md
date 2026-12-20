@@ -18,6 +18,18 @@ The ONNX files are unmodified exports published by the rembg project (MIT, Copyr
 ISNet file is split into 20 MiB parts for hosting, without changing its contents. Both models are licensed under
 the Apache License 2.0, whose full text is at the end of this file.
 
+## Sample photos
+
+The sample photos on the start screen (`public/samples/`) have no copyright restrictions. They come from
+scikit-image's sample data (https://github.com/scikit-image/scikit-image, `skimage/data`).
+
+| File | Photo | Rights |
+|---|---|---|
+| `astronaut.jpg` | Astronaut Eileen Collins, NASA | Public domain (NASA) |
+| `coffee.jpg` | Coffee cup, courtesy of Pikolo Espresso Bar, by Rachel Michetti | CC0 1.0 |
+| `cat.jpg` | Chelsea the cat, by Stefan van der Walt | CC0 1.0 |
+| `rocket.jpg` | DSCOVR launch on Falcon 9, SpaceX | Public domain (SpaceX) |
+
 ## ONNX Runtime WebAssembly
 
 The `ort-wasm-*.wasm` and `.mjs` files come from `onnxruntime-web` (MIT, Copyright (c) Microsoft Corporation).
