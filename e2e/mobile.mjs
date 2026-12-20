@@ -108,16 +108,18 @@ const noSideScroll = p => p.evaluate(() => document.documentElement.scrollWidth 
     await ev(`${H}.view.fit()`);
   });
 
+  const historyAt = (n) => p.waitForFunction(n => window.__halftone.app.doc.history.index === n, n, { timeout: 3000 }).catch(() => {});
   await check('one finger paints; the undo and redo buttons work', async () => {
     const h0 = await ev(`${H}.app.doc.history.index`);
     await touch('touchStart', [[cx - 60, cy + 30]]);
     for (let i = 1; i <= 8; i++) { await touch('touchMove', [[cx - 60 + i * 15, cy + 30]]); await p.waitForTimeout(10); }
     await touch('touchEnd', []); await p.waitForTimeout(100);
     assert.equal(await ev(`${H}.app.doc.history.index`), h0 + 1, 'stroke not recorded');
-    await p.tap('.undo-btn'); await p.waitForTimeout(100);
+    // a tap's click can arrive a little after the touch on a busy machine: wait for it, don't sleep a fixed time
+    await p.tap('.undo-btn'); await historyAt(h0);
     assert.equal(await ev(`${H}.app.doc.history.index`), h0);
     assert.ok(await p.locator('.undo-btn').isDisabled() === (h0 === 0));
-    await p.tap('.redo-btn'); await p.waitForTimeout(100);
+    await p.tap('.redo-btn'); await historyAt(h0 + 1);
     assert.equal(await ev(`${H}.app.doc.history.index`), h0 + 1);
   });
 
