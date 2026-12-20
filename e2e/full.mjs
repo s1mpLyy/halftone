@@ -61,7 +61,7 @@ await longStep('high-detail model missing falls back to fast', 30000, async () =
   for (let i = errs.length - 1; i >= 0; i--) if (/404/.test(errs[i])) errs.splice(i, 1);
   await p.evaluate(`${H}.A.deselect()`);
 });
-const haveIsnet = await p.evaluate(`fetch('models/isnet/manifest.json').then(r => r.ok, () => false)`);
+const haveIsnet = await p.evaluate(`fetch('models/isnet/manifest.json').then(r => r.ok && r.json()).then(j => !!j, () => false)`);
 if (haveIsnet) await longStep('remove background with the high-detail model', 90000, async () => {
   await p.evaluate(`(()=>{const d=${H}.app.doc; d.activeId=d.layers[0].id; ${H}.AI.setAiModel('quality');})()`);
   const toasts = await p.evaluate(`(async () => { const t = []; const off = ${H}.app.events.on('toast', x => t.push(x.text)); await ${H}.A.removeBackground(); off(); return t; })()`);
