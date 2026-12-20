@@ -65,7 +65,9 @@ export class TextTool implements Tool {
       e.stopPropagation();
       if (e.key === 'Escape' || (e.key === 'Enter' && (e.ctrlKey || e.metaKey))) { e.preventDefault(); this.commit(); }
     });
-    setTimeout(() => { ta.focus(); ta.select(); }, 0);
+    // focus now, so keys typed right after the click land in the editor (input can run before a timer)
+    ta.focus(); ta.select();
+    setTimeout(() => { if (this.editing?.ta === ta && document.activeElement !== ta) ta.focus(); }, 0);
     view.extraOverlay = (c) => {
       const r = textMetrics(l.text!), a = view.toScreen(r.x, r.y), z = view.zoom;
       c.strokeStyle = '#4ea1ff'; c.setLineDash([3, 3]); c.strokeRect(a.x - 3, a.y - 3, r.w * z + 6, r.h * z + 6); c.setLineDash([]);

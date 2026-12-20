@@ -76,6 +76,7 @@ const installHelpers = () => p.evaluate(() => {
     // Fresh test image: sample doc + an offset raster layer with content, active.
     fresh(w = 600, h = 400) {
       const A = H.app; while (A.docs.length) A.closeDoc(A.docs[0]);
+      H.AI.setAiModel('fast'); // the menu walk can leave "High detail" on, and CI skips that model
       const d = new H.DOCM.Doc(w, h, 'QA');
       const bg = H.newLayer('raster', w, h, 'Background'); const x = bg.canvas.getContext('2d');
       const g = x.createLinearGradient(0, 0, w, h); g.addColorStop(0, '#203060'); g.addColorStop(1, '#f0a050'); x.fillStyle = g; x.fillRect(0, 0, w, h);

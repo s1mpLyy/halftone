@@ -380,6 +380,9 @@ export class View {
   private bindEvents() {
     const cv = this.canvas;
     cv.addEventListener('contextmenu', e => e.preventDefault());
+    // pointerdown focuses the canvas itself; the mousedown default would also take focus away from
+    // an editor a tool just opened (the text tool's box)
+    cv.addEventListener('mousedown', e => e.preventDefault());
     const down = (e: PointerEvent) => {
       if (!this.doc) return;
       const p = this.info(e);
