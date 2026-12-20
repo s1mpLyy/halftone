@@ -4,12 +4,24 @@ A layered photo editor that runs entirely in the browser. There is no server and
 
 **Live demo: [photo-editor.hamzawi.dev](https://photo-editor.hamzawi.dev/)**
 
+![Halftone with a photo, a text layer with a drop shadow and two adjustment layers](docs/media/editor.jpg)
+
 - Layers, masks, 17 blend modes, adjustment layers, layer styles, editable text and shapes
 - Brushes, healing, clone stamp, selections, free transform, warp and liquify
 - Opens and saves PSD (with layers, editable text and layer effects), PNG, JPEG, WebP, GIF, TIFF, BMP, SVG and PDF export
 - On-device background removal and subject selection
 - Installable, works offline, autosaves
 - The engine is also a library, [`halftone-editor`](packages/halftone-editor/README.md), for other JavaScript projects
+
+## See it in action
+
+| Remove a background, on your device | Adjustment layers, live and non-destructive |
+| --- | --- |
+| ![Layer, Remove background cuts the person out of a photo](docs/media/remove-background.gif) | ![A Hue/Saturation adjustment layer recolors a coffee cup, then is toggled off and on](docs/media/adjustments.gif) |
+| **Layers, text and layer styles** | **Open layered PSD files** |
+| ![Typing a text layer, adding a drop shadow and stroke, fading it and hiding the background](docs/media/layers.gif) | ![Dropping a PSD on the window opens it with its text layers and effects intact](docs/media/open-psd.gif) |
+
+<sub>Sample photos are public domain or CC0, from the scikit-image sample data (astronaut and rocket launch from NASA and SpaceX, coffee by Rachel Michetti). The clips are recorded from the real app by [`scripts/demo-media.mjs`](scripts/demo-media.mjs).</sub>
 
 ## Quick start
 

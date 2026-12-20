@@ -14,7 +14,8 @@
     "test": "node --experimental-strip-types --no-warnings --test test/psd-roundtrip.test.ts && npm run build:lib && node --test test/package-ops.test.mjs",
     "build:lib": "vite build -c vite.lib.config.ts && tsc -p tsconfig.lib.json && node scripts/copy-lib-models.mjs",
     "e2e:package": "npm run build:lib && node e2e/package.mjs",
-    "notices": "node scripts/third-party-notices.mjs"
+    "notices": "node scripts/third-party-notices.mjs",
+    "demo:media": "node scripts/demo-media.mjs"
   },
   "keywords": [],
   "author": "Hamza Kareem",
