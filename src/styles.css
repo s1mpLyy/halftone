@@ -7,7 +7,7 @@
 * { box-sizing: border-box; }
 html, body { margin: 0; height: 100%; background: var(--bg); overflow: hidden; user-select: none; overscroll-behavior: none; -webkit-tap-highlight-color: transparent; -webkit-touch-callout: none; }
 #app { display: flex; flex-direction: column; height: 100vh; height: 100dvh; padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
-button { font: inherit; color: inherit; touch-action: manipulation; } /* a tap clicks at once, never waits on or turns into a double-tap zoom */
+button { font: inherit; color: inherit; }
 input, select, textarea { font: inherit; color: var(--text); background: #15171a; border: 1px solid var(--line); border-radius: 4px; padding: 3px 5px; }
 input:focus, select:focus, textarea:focus { outline: 1px solid var(--accent2); border-color: var(--accent2); }
 input[type=range] { accent-color: var(--accent); padding: 0; background: none; border: 0; width: 90px; }
