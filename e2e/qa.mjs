@@ -101,7 +101,9 @@ await installHelpers();
 
 const H = 'window.__halftone';
 const ev = (s) => p.evaluate(s);
-const openTop = async (i) => { await p.keyboard.press('Escape'); await p.waitForTimeout(30); if (await p.locator('.menu-pop').count()) throw new Error('Escape did not close the menu'); await p.locator('.menubar .mb-item').nth(i).click(); await p.waitForSelector('.menu-pop', { timeout: 2000 }); };
+const openTop = async (i) => { await p.keyboard.press('Escape'); await p.waitForTimeout(30); if (await p.locator('.menu-pop').count()) throw new Error('Escape did not close the menu'); if (await p.locator('.menubar').isVisible()) await p.locator('.menubar .mb-item').nth(i).click();
+  else { await p.click('.menu-btn'); await p.locator('.menu-pop .menu-row').nth(i).click(); } // phone layout: one menu button, submenus drill in
+  await p.waitForSelector('.menu-pop', { timeout: 2000 }); };
 const state = () => ev('QA.state()');
 const fresh = (w, h) => ev(`QA.fresh(${w ?? 600}, ${h ?? 400})`);
 const okDlg = async () => { await p.waitForSelector('.dlg .btn.primary', { timeout: 3000 }); await p.waitForTimeout(150); await p.click('.dlg .btn.primary'); await p.waitForTimeout(200); await p.waitForFunction(() => !document.querySelector('.dlg-overlay'), null, { timeout: 15000 }); };

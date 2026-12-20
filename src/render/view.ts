@@ -39,6 +39,13 @@ export class View {
   private antsOffset = 0;
   private pointer: { sx: number; sy: number } | null = null;
   private pressed = false;
+  /** History position when the current stroke began (a pinch takes the stroke back). */
+  private strokeStart = 0;
+  private lastTouch: PointerEvent | null = null;
+  /** How long a lone finger waits for a second one before it counts as a tool stroke (ms). */
+  static TOUCH_HOLD = 90;
+  /** Moving a lone finger this far (px) starts the stroke at once. */
+  static TOUCH_SLOP = 12;
   private panning: { sx: number; sy: number; px: number; py: number } | null = null;
   spaceDown = false;
   private draggingGuide: { axis: 'h' | 'v'; index: number } | null = null;
@@ -373,8 +380,7 @@ export class View {
   private bindEvents() {
     const cv = this.canvas;
     cv.addEventListener('contextmenu', e => e.preventDefault());
-    cv.addEventListener('pointerdown', e => {
-      cv.focus();
+    const down = (e: PointerEvent) => {
       if (!this.doc) return;
       const p = this.info(e);
       if (e.button === 1 || this.spaceDown || (e.button === 0 && this.getTool()?.id === 'hand')) {
@@ -388,11 +394,12 @@ export class View {
       }
       if (e.button !== 0 && e.button !== 2) return;
       this.pressed = true;
+      this.strokeStart = this.doc.history.index;
       capture(cv, e.pointerId);
       this.getTool()?.down?.(p);
       this.request();
-    });
-    cv.addEventListener('pointermove', e => {
+    };
+    const move = (e: PointerEvent, coalesced = true) => {
       const p = this.info(e);
       this.pointer = { sx: p.sx, sy: p.sy };
       app.events.emit('render');
@@ -408,12 +415,12 @@ export class View {
       }
       const t = this.getTool();
       if (this.pressed) {
-        const evs = (e as any).getCoalescedEvents ? (e as any).getCoalescedEvents() as PointerEvent[] : [e];
+        const evs = coalesced && (e as any).getCoalescedEvents ? (e as any).getCoalescedEvents() as PointerEvent[] : [e];
         for (const ce of evs.length ? evs : [e]) t?.move?.(this.info(ce));
       } else t?.hover?.(p);
       this.updateCursor();
       this.request();
-    });
+    };
     const end = (e: PointerEvent) => {
       if (this.panning) { this.panning = null; return; }
       if (this.draggingGuide) {
@@ -427,9 +434,89 @@ export class View {
       this.getTool()?.up?.(this.info(e));
       this.request();
     };
-    cv.addEventListener('pointerup', end);
-    cv.addEventListener('pointercancel', end);
-    cv.addEventListener('pointerleave', () => { this.pointer = null; this.request(); });
+
+    // ---- touch: one finger uses the tool, two fingers pinch-zoom and pan ----
+    // A one-finger touch is held back for a moment, so the first finger of a pinch doesn't paint.
+    // Its events are replayed to the tool as soon as it's clearly a one-finger stroke (or a tap).
+    const touches = new Map<number, { x: number; y: number }>();
+    let pending: { id: number; evs: PointerEvent[]; timer: number } | null = null;
+    let pinch: { d: number; z: number; mx: number; my: number; px: number; py: number } | null = null;
+    let touchLocked = false; // after a pinch, ignore leftover fingers until all are lifted
+    const flush = () => {
+      if (!pending) return;
+      const { evs, timer } = pending; pending = null; clearTimeout(timer);
+      down(evs[0]);
+      for (let i = 1; i < evs.length; i++) move(evs[i], false);
+    };
+    const mid = () => {
+      const [a, b] = [...touches.values()], r = cv.getBoundingClientRect();
+      return { mx: (a.x + b.x) / 2 - r.left, my: (a.y + b.y) / 2 - r.top, d: Math.max(1, Math.hypot(a.x - b.x, a.y - b.y)) };
+    };
+    const startPinch = () => {
+      if (pending) { clearTimeout(pending.timer); pending = null; }
+      // a stroke that already started is taken back, so the pinch leaves the image untouched
+      if (this.pressed && this.doc) {
+        const h = this.doc.history, at = this.strokeStart;
+        this.pressed = false;
+        const last = this.lastTouch;
+        if (last) this.getTool()?.up?.(this.info(last));
+        if (h.index > at) { while (h.index > at) h.undo(); h.stack.length = h.index; this.doc.events.emit('history'); }
+      }
+      this.panning = null; this.draggingGuide = null;
+      const m = mid(), v = app.view;
+      pinch = { ...m, z: this.zoom, px: v.panX, py: v.panY };
+      touchLocked = true;
+    };
+    const pinchMove = () => {
+      if (!pinch || !this.doc) return;
+      const m = mid(), v = app.view;
+      const z = clamp(pinch.z * m.d / pinch.d, 0.01, 64);
+      // keep the image point that was under the fingers' midpoint under the new midpoint
+      const dx = (pinch.mx - pinch.px) / pinch.z, dy = (pinch.my - pinch.py) / pinch.z;
+      v.zoom = z; v.panX = m.mx - dx * z; v.panY = m.my - dy * z;
+      app.events.emit('view');
+    };
+
+    cv.addEventListener('pointerdown', e => {
+      cv.focus();
+      if (e.pointerType !== 'touch') { down(e); return; }
+      touches.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      capture(cv, e.pointerId);
+      if (!this.doc) return;
+      if (touches.size === 2) { startPinch(); return; }
+      if (touches.size > 2 || touchLocked) return;
+      this.lastTouch = e;
+      pending = { id: e.pointerId, evs: [e], timer: window.setTimeout(flush, View.TOUCH_HOLD) };
+    });
+    cv.addEventListener('pointermove', e => {
+      if (e.pointerType !== 'touch') { move(e); return; }
+      if (!touches.has(e.pointerId)) return;
+      touches.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (pinch) { if (touches.size >= 2) pinchMove(); return; }
+      if (touchLocked) return;
+      this.lastTouch = e;
+      if (pending && pending.id === e.pointerId) {
+        pending.evs.push(e);
+        // a clear drag starts right away
+        const f = pending.evs[0];
+        if (Math.hypot(e.clientX - f.clientX, e.clientY - f.clientY) > View.TOUCH_SLOP) flush();
+        return;
+      }
+      move(e);
+    });
+    const touchEnd = (e: PointerEvent) => {
+      if (e.pointerType !== 'touch') { end(e); return; }
+      if (!touches.delete(e.pointerId)) return;
+      if (pinch) { if (touches.size < 2) pinch = null; }
+      else if (!touchLocked) {
+        if (pending && pending.id === e.pointerId) { if (e.type === 'pointercancel') { clearTimeout(pending.timer); pending = null; } else flush(); }
+        end(e);
+      }
+      if (touches.size === 0) { touchLocked = false; this.pointer = null; this.request(); }
+    };
+    cv.addEventListener('pointerup', touchEnd);
+    cv.addEventListener('pointercancel', touchEnd);
+    cv.addEventListener('pointerleave', e => { if (e.pointerType === 'touch') return; this.pointer = null; this.request(); });
     cv.addEventListener('dblclick', e => { if (this.doc) this.getTool()?.dblclick?.(this.info(e)); });
     cv.addEventListener('wheel', e => {
       e.preventDefault();

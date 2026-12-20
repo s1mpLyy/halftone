@@ -46,7 +46,7 @@ const saveAsDefault = () => (app.doc?.fileHandle && fmtFromName(app.doc.fileHand
 const hasSel = () => !!app.doc?.selection;
 const has = (f: () => boolean) => () => hasDoc() && f();
 
-const menus = menubar([
+const MENUS: { label: string; items: () => MenuItem[] }[] = [
   { label: 'File', items: () => [
     { label: 'New…', shortcut: 'Ctrl+Alt+N', action: D.newDocDialog },
     { label: 'Open…', shortcut: 'Ctrl+O', action: openWithPicker },
@@ -170,10 +170,26 @@ const menus = menubar([
     { label: 'Clear guides', enabled: hasDoc, action: A.clearGuides },
   ] },
   { label: 'Help', items: () => [{ label: 'Getting started tips', action: () => showTips(work, D.shortcutsDialog, true) }, { label: 'Keyboard shortcuts', action: D.shortcutsDialog }, { label: 'About Halftone', action: D.aboutDialog }] },
-]);
+];
+const menus = menubar(MENUS);
 
 const brand = el('div', { class: 'brand', html: ICONS.logo + '<span>Halftone</span>' });
-const top = el('div', { class: 'topbar' }, brand, menus);
+// Phones and touch screens: one menu button instead of the menu bar, undo/redo buttons
+// (there's no keyboard), and a button that slides the side panels in.
+const menuBtn = el('button', { class: 'icon-btn top-btn menu-btn', html: ICONS.menu, title: 'Menu', 'aria-label': 'Menu' });
+menuBtn.onclick = () => {
+  if (document.querySelector('.menu-pop')) { closeMenus(); return; }
+  const r = menuBtn.getBoundingClientRect();
+  popupMenu(r.left, r.bottom + 2, MENUS.map(m => ({ label: m.label, submenu: m.items })));
+};
+const undoBtn = el('button', { class: 'icon-btn top-btn undo-btn', html: ICONS.undo, title: 'Undo (Ctrl+Z)', 'aria-label': 'Undo', onclick: () => app.doc?.history.undo() }) as HTMLButtonElement;
+const redoBtn = el('button', { class: 'icon-btn top-btn redo-btn', html: ICONS.redo, title: 'Redo (Ctrl+Shift+Z)', 'aria-label': 'Redo', onclick: () => app.doc?.history.redo() }) as HTMLButtonElement;
+const panelsBtn = el('button', { class: 'icon-btn top-btn panels-btn', html: ICONS.panels, title: 'Layers and properties', 'aria-label': 'Layers and properties' });
+const setSideOpen = (open: boolean) => { root.classList.toggle('side-open', open); panelsBtn.classList.toggle('on', open); };
+panelsBtn.onclick = () => setSideOpen(!root.classList.contains('side-open'));
+const scrim = el('div', { class: 'side-scrim', onclick: () => setSideOpen(false) });
+const top = el('div', { class: 'topbar' }, menuBtn, brand, menus, el('div', { class: 'top-grow' }), undoBtn, redoBtn, panelsBtn);
+const renderUndo = () => { const h = app.doc?.history; undoBtn.disabled = !h?.canUndo; redoBtn.disabled = !h?.canRedo; };
 
 const layersPanel = new LayersPanel(), historyPanel = new HistoryPanel(), propsPanel = new PropertiesPanel();
 const section = (title: string, body: HTMLElement, grow = false) => {
@@ -185,7 +201,7 @@ const section = (title: string, body: HTMLElement, grow = false) => {
 side.append(section('Properties', propsPanel.root), section('History', historyPanel.root), section('Layers', layersPanel.root, true));
 
 const center = el('div', { class: 'center' }, tabs, work);
-root.append(top, optionsBar, el('div', { class: 'main' }, toolbar, center, side), status, toasts);
+root.append(top, optionsBar, el('div', { class: 'main' }, toolbar, center, scrim, side), status, toasts);
 view.mount(work);
 
 // ---------------- toolbar ----------------
@@ -195,7 +211,13 @@ function renderToolbar() {
     const cur = tools.get(groupCurrent.get(gi)!)!;
     const b = el('button', { class: 'tool-btn' + (g.some(t => t.id === app.toolId) ? ' on' : ''), title: `${cur.label}${cur.key ? ` (${cur.key})` : ''}${g.length > 1 ? ' · right-click for more' : ''}`, html: cur.icon + (g.length > 1 ? '<i class="more"></i>' : '') });
     b.onclick = () => setTool(cur.id);
-    const showGroup = (e: MouseEvent) => { e.preventDefault(); if (g.length < 2) return; const r = b.getBoundingClientRect(); popupMenu(r.right + 4, r.top, g.map(t => ({ label: t.label + (t.key ? `  (${t.key})` : ''), checked: () => t.id === app.toolId, action: () => setTool(t.id) }))); };
+    const showGroup = (e: MouseEvent) => {
+      e.preventDefault(); if (g.length < 2) return;
+      const r = b.getBoundingClientRect(), items = g.map(t => ({ label: t.label + (t.key ? `  (${t.key})` : ''), checked: () => t.id === app.toolId, action: () => setTool(t.id) }));
+      // the toolbar runs along the bottom on phones: open the group above it
+      if (getComputedStyle(toolbar).flexDirection === 'row') popupMenu(r.left, r.top - 4, items, { above: true });
+      else popupMenu(r.right + 4, r.top, items);
+    };
     b.oncontextmenu = showGroup;
     let lp: any; b.onpointerdown = (e) => { lp = setTimeout(() => showGroup(e), 450); }; b.onpointerup = b.onpointerleave = () => clearTimeout(lp);
     toolbar.append(b);
@@ -269,7 +291,7 @@ app.events.on('docs', () => {
   docUnsub.forEach(f => f()); docUnsub = [];
   const d = app.doc;
   if (d) {
-    docUnsub.push(d.events.on('history', () => { renderTabs(); renderStatus(); }));
+    docUnsub.push(d.events.on('history', () => { renderTabs(); renderStatus(); renderUndo(); }));
     let pill = false;
     docUnsub.push(d.events.on('layers', () => {
       if (d.editMask && !d.active?.mask) d.editMask = false;
@@ -277,10 +299,10 @@ app.events.on('docs', () => {
       if (now !== pill) { pill = now; renderOptions(); }
     }));
   }
-  renderTabs(); renderStatus(); renderOptions();
+  renderTabs(); renderStatus(); renderOptions(); renderUndo();
 });
 app.events.on('view', renderStatus);
-renderTabs();
+renderTabs(); renderUndo();
 
 // ---------------- toasts ----------------
 // Errors stay longer (they're longer and need reading) and close on click.

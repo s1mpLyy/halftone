@@ -7,6 +7,9 @@ export interface MenuItem {
 }
 
 let openMenu: HTMLElement | null = null;
+
+/** Phones: submenus open in place of their parent (with a Back row) instead of beside it. */
+const narrow = () => matchMedia('(max-width: 720px), (max-height: 500px) and (pointer: coarse)').matches;
 let closeHandler: ((e: Event) => void) | null = null;
 
 export function closeMenus() {
@@ -26,7 +29,17 @@ function buildList(items: MenuItem[], level: number): HTMLElement {
       el('span', { class: 'mcheck' }, it.checked?.() ? '✓' : ''),
       el('span', { class: 'mlabel' }, it.label || ''),
       el('span', { class: 'mshort' }, it.submenu ? '▸' : it.shortcut || ''));
-    if (it.submenu) {
+    if (it.submenu && narrow()) {
+      row.addEventListener('click', e => {
+        e.stopPropagation(); if (!en) return;
+        const sub = buildList(typeof it.submenu === 'function' ? it.submenu() : it.submenu!, level + 1);
+        const back = el('div', { class: 'menu-row menu-back' }, el('span', { class: 'mcheck' }, '‹'), el('span', { class: 'mlabel' }, it.label || 'Back'));
+        const host = row.parentElement as HTMLElement, saved = [...host.childNodes];
+        back.addEventListener('click', ev => { ev.stopPropagation(); host.replaceChildren(...saved); host.scrollTop = 0; keepOnScreen(host); });
+        host.replaceChildren(back, el('div', { class: 'menu-sep' }), ...sub.childNodes);
+        host.scrollTop = 0; keepOnScreen(host);
+      });
+    } else if (it.submenu) {
       row.addEventListener('pointerenter', () => {
         box.querySelectorAll(':scope > .menu-pop').forEach(m => m.remove());
         if (!en) return;
@@ -50,16 +63,23 @@ function buildList(items: MenuItem[], level: number): HTMLElement {
   return box;
 }
 
-export function popupMenu(x: number, y: number, items: MenuItem[]) {
+/** Move a fixed menu back inside the window after it opened or changed size. */
+function keepOnScreen(m: HTMLElement) {
+  requestAnimationFrame(() => {
+    const r = m.getBoundingClientRect();
+    if (r.right > innerWidth) m.style.left = Math.max(4, innerWidth - r.width - 4) + 'px';
+    if (r.bottom > innerHeight) m.style.top = Math.max(4, innerHeight - r.height - 4) + 'px';
+  });
+}
+
+/** Open a menu at (x, y); with `above`, y is the menu's bottom edge (for bars at the bottom of the screen). */
+export function popupMenu(x: number, y: number, items: MenuItem[], opts: { above?: boolean } = {}) {
   closeMenus();
   const m = buildList(items, 0);
   m.style.position = 'fixed'; m.style.left = x + 'px'; m.style.top = Math.max(4, y) + 'px';
   document.body.append(m); openMenu = m;
-  requestAnimationFrame(() => {
-    const r = m.getBoundingClientRect();
-    if (r.right > innerWidth) m.style.left = innerWidth - r.width - 4 + 'px';
-    if (r.bottom > innerHeight) m.style.top = Math.max(4, innerHeight - r.height - 4) + 'px';
-  });
+  if (opts.above) { m.style.top = Math.max(4, y - m.getBoundingClientRect().height) + 'px'; }
+  keepOnScreen(m);
   closeHandler = (e: Event) => { if (!(e.target as HTMLElement).closest('.menu-pop')) closeMenus(); };
   setTimeout(() => document.addEventListener('pointerdown', closeHandler!, true), 0);
 }

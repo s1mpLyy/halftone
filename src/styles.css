@@ -5,8 +5,8 @@
   color-scheme: dark;
 }
 * { box-sizing: border-box; }
-html, body { margin: 0; height: 100%; background: var(--bg); overflow: hidden; user-select: none; }
-#app { display: flex; flex-direction: column; height: 100vh; }
+html, body { margin: 0; height: 100%; background: var(--bg); overflow: hidden; user-select: none; overscroll-behavior: none; -webkit-tap-highlight-color: transparent; -webkit-touch-callout: none; }
+#app { display: flex; flex-direction: column; height: 100vh; height: 100dvh; padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
 button { font: inherit; color: inherit; }
 input, select, textarea { font: inherit; color: var(--text); background: #15171a; border: 1px solid var(--line); border-radius: 4px; padding: 3px 5px; }
 input:focus, select:focus, textarea:focus { outline: 1px solid var(--accent2); border-color: var(--accent2); }
@@ -202,3 +202,71 @@ fieldset.fx .ctl .lbl { width: 70px; }
 /* narrow windows: dialogs fit the screen (kept last so it wins) */
 @media (max-width: 720px) { .fx-grid { grid-template-columns: 1fr; } .dlg { min-width: min(340px, 92vw); } .dlg-body .ctl .lbl { width: 96px; } .dlg-body .slider input[type=range] { min-width: 60px; } }
 .fx-pattern { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+
+/* ---------- touch screens and phones ---------- */
+.top-grow { flex: 1; }
+.top-btn { width: 32px; height: 28px; margin-right: 2px; }
+.top-btn:disabled { opacity: .35; cursor: default; background: none; }
+.menu-btn, .panels-btn, .undo-btn, .redo-btn, .side-scrim { display: none; }
+
+/* bigger touch targets wherever the main pointer is a finger */
+@media (pointer: coarse) {
+  .undo-btn, .redo-btn { display: inline-flex; }
+  .topbar { height: 40px; }
+  .top-btn { width: 40px; height: 36px; }
+  .tool-btn { width: 40px; height: 40px; }
+  .toolbar { width: 50px; }
+  .menu-row { padding: 9px 10px; }
+  .mb-item { padding: 0 12px; }
+  .icon-btn { padding: 7px; }
+  .icon-btn.xs { padding: 4px; }
+  .btn { padding: 7px 14px; }
+  .seg-btn { padding: 6px 11px; }
+  .side-sec > header { padding: 10px 12px; }
+  .layer-row { padding: 6px; }
+  .hist-row { padding: 7px 8px; }
+  .optionsbar { min-height: 44px; }
+  input[type=range] { height: 28px; }
+  .tab { padding-left: 14px; }
+  .tabs { height: 34px; }
+}
+
+/* phones, and short touch screens such as a phone held sideways: menu button and slide-in panels.
+   Clip, not just hidden, so focusing something in the closed drawer can't scroll the page. */
+@media (max-width: 720px), (max-height: 500px) and (pointer: coarse) {
+  .main { position: relative; overflow: hidden; overflow: clip; }
+  .menu-btn, .panels-btn, .undo-btn, .redo-btn { display: inline-flex; }
+  .menubar { display: none; }
+  .brand { padding: 0 6px 0 2px; }
+  .brand span { display: none; }
+  .optionsbar { gap: 8px; padding: 3px 8px; font-size: 12px; }
+  .opts { gap: 10px; }
+  .hint { display: none; }
+  /* panels slide in from the right */
+  .side { position: absolute; z-index: 30; top: 0; right: 0; bottom: 0; width: min(320px, 88vw); transform: translateX(105%); visibility: hidden; transition: transform .18s ease-out, visibility 0s .18s; box-shadow: -10px 0 30px rgba(0,0,0,.5); }
+  #app.side-open .side { transform: none; visibility: visible; transition: transform .18s ease-out; }
+  #app.side-open .side-scrim { display: block; position: absolute; inset: 0; z-index: 29; background: rgba(0,0,0,.35); }
+  .side-sec:not(.grow) > .panel { max-height: 30vh; }
+  .statusbar { gap: 10px; }
+  .statusbar > span:nth-child(3), .statusbar .hint { display: none; }
+  .tips { right: 8px; left: 8px; top: 8px; width: auto; }
+  .update-banner { left: 8px; right: 8px; top: 48px; }
+  .menu-pop { max-width: calc(100vw - 8px); min-width: min(240px, calc(100vw - 8px)); }
+  .welcome h1 { font-size: 24px; }
+  .sample { width: calc(50% - 5px); max-width: 160px; }
+  .dlg { max-height: 86dvh; }
+  .dlg-head { cursor: default; }
+  .curves, .hist { width: min(256px, 70vw); }
+  .curves { height: min(256px, 70vw); }
+  .export-prev { max-width: 100%; }
+}
+/* phones held upright: tools run along the bottom and scroll sideways */
+@media (max-width: 720px) {
+  .main { flex-direction: column; }
+  .center { order: 1; min-height: 0; }
+  .toolbar { order: 2; width: auto; height: auto; flex-direction: row; overflow-x: auto; overflow-y: hidden; padding: 4px 6px; gap: 2px; border-right: 0; border-top: 1px solid var(--line); scrollbar-width: none; }
+  .toolbar::-webkit-scrollbar { display: none; }
+  .swatches { margin: 0 0 0 8px; height: 40px; }
+  .cp { flex-direction: column; }
+  .toasts { bottom: 96px; width: max-content; max-width: 92vw; }
+}

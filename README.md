@@ -11,6 +11,7 @@ A layered photo editor that runs entirely in the browser. There is no server and
 - Opens and saves PSD (with layers, editable text and layer effects), PNG, JPEG, WebP, GIF, TIFF, BMP, SVG and PDF export
 - On-device background removal and subject selection
 - Installable, works offline, autosaves
+- Works on phones and tablets: pinch to zoom, two fingers to pan, one finger to paint, with a phone layout for small screens
 - The engine is also a library, [`halftone-editor`](packages/halftone-editor/README.md), for other JavaScript projects
 
 ## See it in action

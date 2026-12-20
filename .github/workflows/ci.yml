@@ -58,6 +58,7 @@ jobs:
           echo "vite preview did not start"; exit 1
       - run: node e2e/full.mjs
       - run: node e2e/firstrun.mjs
+      - run: node e2e/mobile.mjs
       - run: node e2e/psd.mjs
       - run: node e2e/region.mjs
       - run: node e2e/fastpaths.mjs

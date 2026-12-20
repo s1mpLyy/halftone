@@ -44,6 +44,10 @@ export const ICONS: Record<string, string> = {
   fx: s('<path d="M10 5H8a2 2 0 00-2 2v12M4 11h5"/><path d="M13 11l6 8M19 11l-6 8"/>'),
   swap: s('<path d="M7 7h10l-3-3M17 17H7l3 3"/>'),
   link: s('<path d="M10 14a4 4 0 005.6 0l3-3a4 4 0 00-5.6-5.6l-1 1"/><path d="M14 10a4 4 0 00-5.6 0l-3 3a4 4 0 005.6 5.6l1-1"/>'),
+  undo: s('<path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 010 12h-3"/>'),
+  redo: s('<path d="M15 14l5-5-5-5"/><path d="M20 9H10a6 6 0 000 12h3"/>'),
+  menu: s('<path d="M4 7h16M4 12h16M4 17h16"/>'),
+  panels: s('<rect x="3.5" y="4.5" width="17" height="15" rx="2"/><path d="M14 4.5v15M16.5 8.5h1.5M16.5 11.5h1.5"/>'),
   close: s('<path d="M6 6l12 12M18 6L6 18"/>'),
   logo: `<svg viewBox="0 0 24 24" width="22" height="22"><circle cx="6" cy="6" r="3.2" fill="#ff8a3d"/><circle cx="14" cy="6" r="2.4" fill="#ff8a3d" opacity=".85"/><circle cx="20.5" cy="6" r="1.5" fill="#ff8a3d" opacity=".7"/><circle cx="6" cy="14" r="2.4" fill="#4ea1ff" opacity=".85"/><circle cx="14" cy="14" r="1.8" fill="#4ea1ff" opacity=".75"/><circle cx="20.5" cy="14" r="1.1" fill="#4ea1ff" opacity=".6"/><circle cx="6" cy="20.5" r="1.5" fill="#9a7dff" opacity=".7"/><circle cx="14" cy="20.5" r="1.1" fill="#9a7dff" opacity=".6"/><circle cx="20.5" cy="20.5" r=".7" fill="#9a7dff" opacity=".5"/></svg>`,
 };
