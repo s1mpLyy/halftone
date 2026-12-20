@@ -20,13 +20,26 @@ const STYLES = {
   bevel: { enabled: true, size: 6, depth: 150, angle: 60, highlight: '#ffffff', shadow: '#202020', opacity: 0.7 },
   colorOverlay: { enabled: true, color: '#3366cc', opacity: 0.25 },
 };
+// tiny 2x2 tile, written as base64 RGBA the way Halftone stores patterns
+const PATTERN = { id: 'e2e-tile', name: 'E2E tile', w: 2, h: 2, data: Buffer.from([255, 0, 0, 255, 0, 0, 255, 255, 0, 255, 0, 255, 255, 255, 0, 255]).toString('base64') };
+const BOX_STYLES = {
+  dropShadow: STYLES.dropShadow, stroke: { ...STYLES.stroke, position: 'center' },
+  innerShadow: { enabled: true, color: '#400000', opacity: 0.55, angle: 45, distance: 6, size: 9 },
+  satin: { enabled: true, color: '#002244', opacity: 0.35, angle: 19, distance: 11, size: 14, invert: false },
+  gradientOverlay: { enabled: true, opacity: 0.5, style: 'linear', angle: 30, scale: 100, reverse: false, stops: [{ pos: 0, color: '#ff0000', opacity: 1 }, { pos: 0.5, color: '#00ff00', opacity: 0.5 }, { pos: 1, color: '#0000ff', opacity: 1 }] },
+  patternOverlay: { enabled: true, opacity: 0.3, scale: 400, pattern: PATTERN },
+};
+const GROUP_STYLES = {
+  dropShadow: { enabled: true, color: '#000000', opacity: 0.8, angle: 90, distance: 12, size: 6 },
+  innerShadow: { enabled: true, color: '#000000', opacity: 0.6, angle: 120, distance: 5, size: 4 },
+};
 const TEXTS = [
   { text: 'Halftone\nround trip', font: 'Arial', size: 48, color: '#c03020', bold: true, italic: false, align: 'left', x: 40, y: 30, lineHeight: 1.2, letterSpacing: 0 },
   { text: 'Centred', font: 'Georgia', size: 36, color: '#204080', bold: false, italic: true, align: 'center', x: 300, y: 220, lineHeight: 1.5, letterSpacing: 3.6 },
   { text: 'HHH', font: 'Arial', size: 60, color: '#000000', bold: false, italic: false, align: 'right', x: 560, y: 300, lineHeight: 1.2, letterSpacing: 0 },
 ];
 
-const res = await p.evaluate(async ({ STYLES, TEXTS }) => {
+const res = await p.evaluate(async ({ STYLES, TEXTS, BOX_STYLES, GROUP_STYLES }) => {
   const H = window.__halftone;
   const c = document.createElement('canvas'); c.width = 600; c.height = 400;
   const x = c.getContext('2d'); x.fillStyle = '#eeeeee'; x.fillRect(0, 0, 600, 400);
@@ -42,8 +55,12 @@ const res = await p.evaluate(async ({ STYLES, TEXTS }) => {
   layers[0].styles = structuredClone(STYLES);
   const shape = H.newLayer('raster', doc.w, doc.h, 'Box');
   const sx = shape.canvas.getContext('2d'); sx.fillStyle = '#44aa44'; sx.fillRect(380, 40, 160, 120);
-  shape.styles = { dropShadow: STYLES.dropShadow, stroke: { ...STYLES.stroke, position: 'center' } };
+  shape.styles = structuredClone(BOX_STYLES);
   doc.layers.push(shape);
+  const g = H.newLayer('group', 1, 1, 'FX group'), inG = H.newLayer('raster', doc.w, doc.h, 'In FX group');
+  { const gx = inG.canvas.getContext('2d'); gx.fillStyle = '#ffaa00'; gx.beginPath(); gx.arc(120, 330, 40, 0, 7); gx.fill(); }
+  g.children = [inG]; g.styles = structuredClone(GROUP_STYLES);
+  doc.layers.push(g);
 
   // Where does the browser actually draw the baseline of "HHH"? Bottom of the ink of a capital H.
   const ink = layers[2].canvas.getContext('2d').getImageData(0, 0, doc.w, doc.h).data;
@@ -70,9 +87,9 @@ const res = await p.evaluate(async ({ STYLES, TEXTS }) => {
   return {
     bytes, writeWarnings: w.warnings, readWarnings: r.warnings, bottom,
     meanDiff: diff / before.length, editDiff: editDiff / pxBefore.length,
-    layers: d2.layers.map(l => ({ name: l.name, kind: l.kind, text: l.text, styles: l.styles })),
+    layers: d2.layers.map(l => ({ name: l.name, kind: l.kind, text: l.text, styles: l.styles, children: l.children.length })),
   };
-}, { STYLES, TEXTS });
+}, { STYLES, TEXTS, BOX_STYLES, GROUP_STYLES });
 
 const ok = (name, fn) => { try { fn(); console.log('ok  ', name); } catch (e) { errs.push(name + ': ' + e.message); console.log('FAIL', name, e.message); } };
 
@@ -86,7 +103,12 @@ ok('text layers reopen as editable text', () => {
 });
 ok('layer effects reopen as editable styles', () => {
   assert.deepEqual(res.layers.find(l => l.name === 'Text 0').styles, STYLES);
-  assert.deepEqual(res.layers.find(l => l.name === 'Box').styles, { dropShadow: STYLES.dropShadow, stroke: { ...STYLES.stroke, position: 'center' } });
+  assert.deepEqual(res.layers.find(l => l.name === 'Box').styles, BOX_STYLES);
+});
+ok('group effects reopen on the group', () => {
+  const g = res.layers.find(l => l.name === 'FX group');
+  assert.equal(g.kind, 'group'); assert.equal(g.children, 1);
+  assert.deepEqual(g.styles, GROUP_STYLES);
 });
 ok('rendered pixels match after the round trip', () => assert.ok(res.meanDiff < 0.5, 'mean channel diff ' + res.meanDiff));
 ok('editing reopened text redraws it in place', () => assert.ok(res.editDiff < 0.5, 'mean channel diff ' + res.editDiff));
@@ -113,7 +135,59 @@ ok('PSD holds real layer effects', () => {
   assert.equal(fx.outerGlow.enabled, false);
   assert.equal(fx.bevel.strength, 150);
   assert.equal(fx.solidFill[0].opacity, 0.25);
+  const bx = L('Box').effects;
+  assert.equal(bx.innerShadow[0].distance.value, 6);
+  assert.equal(bx.satin.size.value, 14);
+  assert.equal(bx.gradientOverlay[0].gradient.colorStops.length, 3);
+  assert.equal(bx.patternOverlay.pattern.id, 'e2e-tile');
+  assert.equal(L('FX group').effects.dropShadow[0].distance.value, 12);
 });
+ok('PSD holds the pattern once, pixels intact', () => {
+  assert.equal(psd.patterns.length, 1);
+  assert.deepEqual(Array.from(psd.patterns[0].data), Array.from(Buffer.from(PATTERN.data, 'base64')));
+});
+
+// What each new effect actually draws, probed at known pixels.
+const probe = await p.evaluate(() => {
+  const H = window.__halftone;
+  const c = document.createElement('canvas'); c.width = 200; c.height = 200;
+  H.IO.newFromCanvas(c, 'fx-probe');
+  const doc = H.app.doc;
+  const px = (cv, x, y) => Array.from(cv.getContext('2d').getImageData(x, y, 1, 1).data);
+  const square = (name, color = '#ffffff') => { const l = H.newLayer('raster', doc.w, doc.h, name); const x = l.canvas.getContext('2d'); x.fillStyle = color; x.fillRect(50, 50, 100, 100); return l; };
+  const out = {};
+  const sq = square('sq');
+  sq.styles = { innerShadow: { enabled: true, color: '#000000', opacity: 1, angle: 120, distance: 10, size: 0 } };
+  let r = H.RENDER.renderLayerAlone(doc, sq);
+  out.innerShadow = { topLeft: px(r, 53, 53), bottomRight: px(r, 146, 146), centre: px(r, 100, 100) };
+  sq.styles = { gradientOverlay: { enabled: true, opacity: 1, style: 'linear', angle: 0, scale: 100, reverse: false, stops: [{ pos: 0, color: '#000000', opacity: 1 }, { pos: 1, color: '#ffffff', opacity: 1 }] } };
+  r = H.RENDER.renderLayerAlone(doc, sq);
+  out.gradient = { left: px(r, 51, 100), right: px(r, 148, 100), outside: px(r, 20, 100) };
+  sq.styles = { patternOverlay: { enabled: true, opacity: 1, scale: 100, pattern: { id: 'p', name: 'p', w: 2, h: 1, data: btoa(String.fromCharCode(0, 0, 0, 255, 255, 255, 255, 255)) } } };
+  r = H.RENDER.renderLayerAlone(doc, sq);
+  out.pattern = [px(r, 60, 60), px(r, 61, 60), px(r, 62, 61)];
+  sq.styles = { satin: { enabled: true, color: '#000000', opacity: 1, angle: 0, distance: 20, size: 0, invert: false } };
+  r = H.RENDER.renderLayerAlone(doc, sq);
+  out.satin = { edge: px(r, 55, 100), centre: px(r, 100, 100) };
+  sq.styles = null;
+  const g = H.newLayer('group', 1, 1, 'G'); g.children = [square('in group', '#ff0000')];
+  g.styles = { dropShadow: { enabled: true, color: '#0000ff', opacity: 1, angle: 90, distance: 20, size: 0 } };
+  doc.layers.push(g);
+  let comp = H.compositeNew(doc);
+  out.group = { below: px(comp, 100, 160), inside: px(comp, 100, 100) };
+  // editing the child moves the group's shadow
+  g.children[0].x = 20; H.DOCM.bump(g.children[0]);
+  comp = H.compositeNew(doc);
+  out.groupMoved = { below: px(comp, 160, 160), oldShadowGone: px(comp, 55, 160) };
+  return out;
+});
+const dark = v => v[0] < 60 && v[1] < 60 && v[2] < 60, light = v => v[0] > 200 && v[1] > 200 && v[2] > 200;
+ok('inner shadow falls on the edge facing the light', () => { assert.ok(dark(probe.innerShadow.topLeft) && light(probe.innerShadow.bottomRight) && light(probe.innerShadow.centre), JSON.stringify(probe.innerShadow)); });
+ok('gradient overlay runs across the layer only', () => { assert.ok(dark(probe.gradient.left) && light(probe.gradient.right) && probe.gradient.outside[3] === 0, JSON.stringify(probe.gradient)); });
+ok('pattern overlay tiles the pattern', () => { const [a, b, c] = probe.pattern; assert.ok(dark(a) !== dark(b) && dark(a) === dark(c), JSON.stringify(probe.pattern)); });
+ok('satin shades the shape inside its edges', () => { assert.ok(dark(probe.satin.edge) && light(probe.satin.centre), JSON.stringify(probe.satin)); });
+ok('group drop shadow is drawn', () => { assert.deepEqual(probe.group.below.slice(0, 3), [0, 0, 255]); assert.deepEqual(probe.group.inside.slice(0, 3), [255, 0, 0]); });
+ok('group shadow follows its children', () => { assert.deepEqual(probe.groupMoved.below.slice(0, 3), [0, 0, 255]); assert.ok(probe.groupMoved.oldShadowGone[2] < 200, JSON.stringify(probe.groupMoved)); });
 
 console.log(errs.length ? 'ERRORS:\n' + errs.join('\n') : 'ERRORS:');
 await b.close();

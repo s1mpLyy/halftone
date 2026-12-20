@@ -27,7 +27,16 @@ export interface LayerStyles {
   innerGlow?: { enabled: boolean; color: string; opacity: number; size: number; };
   bevel?: { enabled: boolean; size: number; depth: number; angle: number; highlight: string; shadow: string; opacity: number; };
   colorOverlay?: { enabled: boolean; color: string; opacity: number; };
+  innerShadow?: { enabled: boolean; color: string; opacity: number; angle: number; distance: number; size: number; };
+  satin?: { enabled: boolean; color: string; opacity: number; angle: number; distance: number; size: number; invert: boolean; };
+  gradientOverlay?: { enabled: boolean; opacity: number; style: GradientStyle; angle: number; scale: number; reverse: boolean; stops: GradientStop[]; };
+  patternOverlay?: { enabled: boolean; opacity: number; scale: number; pattern: PatternData; };
 }
+export type GradientStyle = 'linear' | 'radial' | 'angle' | 'reflected' | 'diamond';
+/** pos 0..1 along the gradient; opacity 0..1. */
+export interface GradientStop { pos: number; color: string; opacity: number; }
+/** A repeating tile. `data` is base64 of w*h*4 straight RGBA bytes (kept as a string so styles stay plain, cloneable JSON). */
+export interface PatternData { id: string; name: string; w: number; h: number; data: string; }
 
 export type LayerKind = 'raster' | 'group' | 'text' | 'shape' | 'adjustment';
 

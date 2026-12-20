@@ -186,3 +186,4 @@ fieldset.fx .ctl .lbl { width: 70px; }
 
 /* narrow windows: dialogs fit the screen (kept last so it wins) */
 @media (max-width: 720px) { .fx-grid { grid-template-columns: 1fr; } .dlg { min-width: min(340px, 92vw); } .dlg-body .ctl .lbl { width: 96px; } .dlg-body .slider input[type=range] { min-width: 60px; } }
+.fx-pattern { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }

@@ -2,7 +2,7 @@ import { app } from '../core/app';
 import type { Doc } from '../core/doc';
 import { type Canvas, type Rect, createCanvas, ctx2d, clamp, rectUnion } from '../core/util';
 import { outline } from '../core/selection';
-import { composite, type LiveStroke } from './composite';
+import { composite, groupStylesStale, type LiveStroke } from './composite';
 import type { PointerInfo, Tool } from '../tools/tool';
 
 const RULER = 20;
@@ -198,6 +198,8 @@ export class View {
     const d = this.doc!, comp = this.comp;
     const scale = app.view.zoom * this.dpr, useDisp = scale < 0.75;
     const sized = comp.width === d.w && comp.height === d.h;
+    // an edit inside a group with layer styles can move the group's shadow or glow anywhere
+    if (this.compDirtyRect && groupStylesStale(d, { live: this.live })) { this.compDirtyRect = null; this.compDirty = true; }
     const allStale = this.stale.size === Math.ceil(d.w / TILE) * Math.ceil(d.h / TILE);
     if (!sized || ((this.compDirty || (allStale && budget === Infinity)) && (this.compForeign || budget === Infinity || d.w * d.h < PROGRESSIVE_MIN_PX))) {
       composite(d, comp, { live: this.live });

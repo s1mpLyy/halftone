@@ -8,7 +8,7 @@ import { openPage, buildDoc, frames } from './lib.mjs';
 // default size is above the 4 MP threshold so progressive tiled rendering is exercised too
 const W = +(process.env.W || 2600), H = +(process.env.H || 1800);
 const { browser, page: p, errs } = await openPage();
-await buildDoc(p, W, H);
+await buildDoc(p, W, H, { groupStyles: true });
 let failed = 0;
 const check = (name, r) => { if (r.diff) { failed++; console.log('FAIL', name, JSON.stringify(r)); } else console.log('ok  ', name); };
 
@@ -85,6 +85,14 @@ await p.evaluate(() => { const d = window.__halftone.app.doc; const l = d.active
 await frames(p);
 await tool('brush'); await drag(500, 500, 800, 600); check('brush on styled layer', await viewMatches());
 await p.keyboard.press('Control+z'); await frames(p); check('undo on styled layer', await viewMatches());
+// painting inside a group with layer styles moves the group's shadow, so the view must re-render beyond the stroke
+await p.evaluate(() => { const d = window.__halftone.app.doc; d.activeId = d.all().find(l => l.name === 'In group').id; d.events.emit('layers'); });
+await tool('brush'); await drag(150, 120, 900, 300, 10, true); check('brush in styled group mid-stroke', await viewMatches());
+await p.mouse.up(); await frames(p); check('brush in styled group committed', await viewMatches());
+await tool('eraser'); await drag(600, 200, 900, 500); check('eraser in styled group', await viewMatches());
+await p.keyboard.press('Control+z'); await frames(p); check('undo in styled group', await viewMatches());
+await p.evaluate(() => { const d = window.__halftone.app.doc; d.transact('Hide', () => { d.all().find(l => l.name === 'Clipped').visible = false; }); });
+check('hide a layer in styled group', await viewMatches());
 
 if (errs.length) { failed++; console.log('ERRORS', errs); }
 console.log(failed ? `${failed} FAILED` : 'ALL OK');

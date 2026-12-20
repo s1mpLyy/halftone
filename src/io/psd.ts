@@ -2,7 +2,7 @@ import { readPsd, writePsd, type Layer as PsdLayer, type Psd } from 'ag-psd';
 import { type Canvas, createCanvas, ctx2d } from '../core/util';
 import { compositeNew } from '../render/composite';
 import { adjustDef, type AdjustType } from '../ops/adjust';
-import { effectsToStyles, stylesToEffects, textFromPsd, textToPsd } from './psdmap';
+import { effectsToStyles, patternToPsd, patternsOf, stylesToEffects, textFromPsd, textToPsd } from './psdmap';
 import { Doc, type Layer, newLayer, BLEND_MODES, fontString, type TextData } from '../core/doc';
 
 /** Em-top → alphabetic-baseline distance as a fraction of font size, measured with the browser's font. */
@@ -114,8 +114,7 @@ export function readPSDFile(buf: ArrayBuffer, name: string): { doc: Doc; warning
     l.clip = !!pl.clipping;
     l.blend = fromPsdBlend(pl.blendMode);
     if (pl.effects && l.kind !== 'adjustment') {
-      l.styles = effectsToStyles(pl.effects, globalAngle, warn);
-      if (l.kind === 'group' && l.styles) warn('Effects on groups are kept for saving but not shown yet');
+      l.styles = effectsToStyles(pl.effects, globalAngle, warn, psd.patterns);
     }
     if (pl.mask && (pl.mask.canvas || pl.mask.defaultColor !== undefined)) { l.mask = maskToAlpha(doc.w, doc.h, pl.mask); l.maskEnabled = !pl.mask.disabled; }
     return l;
@@ -151,6 +150,8 @@ export function writePSDFile(doc: Doc): { data: ArrayBuffer; warnings: string[] 
     return out;
   };
   const psd: Psd = { width: doc.w, height: doc.h, imageResources: { globalAngle: 120, globalAltitude: 30 } as any, children: doc.layers.map(conv).filter(Boolean) as PsdLayer[], canvas: compositeNew(doc) };
+  const patterns = patternsOf(doc.all().map(l => l.styles));
+  if (patterns.length) psd.patterns = patterns.map(patternToPsd);
   if (doc.guidesH.length || doc.guidesV.length) {
     psd.imageResources = { ...psd.imageResources, gridAndGuidesInformation: { guides: [...doc.guidesH.map(location => ({ location, direction: 'horizontal' as const })), ...doc.guidesV.map(location => ({ location, direction: 'vertical' as const }))] } } as any;
   }

@@ -16,8 +16,8 @@ export async function openPage() {
  * Opens a W x H document that exercises every compositing path: blend modes, opacity, a layer mask,
  * an adjustment layer, a group with a clipped layer, an offset layer, layer styles and text.
  */
-export async function buildDoc(page, W, H, { styles = true } = {}) {
-  await page.evaluate(({ W, H, styles }) => {
+export async function buildDoc(page, W, H, { styles = true, groupStyles = false } = {}) {
+  await page.evaluate(({ W, H, styles, groupStyles }) => {
     const { app, DOCM, setTool } = window.__halftone;
     const ctx = c => c.getContext('2d', { willReadFrequently: true });
     const d = new DOCM.Doc(W, H, 'Big');
@@ -36,6 +36,12 @@ export async function buildDoc(page, W, H, { styles = true } = {}) {
     const g2 = L('raster', 'Clipped'); g2.clip = true; g2.blend = 'overlay'; { const x = ctx(g2.canvas); x.fillStyle = '#ff3366'; x.fillRect(W * .4, 0, W * .3, H); }
     const hue = L('adjustment', 'Hue (clipped)'); hue.clip = true; hue.adjust = { type: 'hueSaturation', params: { hue: 40, saturation: 20, lightness: 0, colorize: 0 } };
     grp.children = [g1, g2, hue];
+    if (groupStyles) grp.styles = {
+      dropShadow: { enabled: true, color: '#000000', opacity: 0.6, angle: 120, distance: 25, size: 40 },
+      innerShadow: { enabled: true, color: '#200010', opacity: 0.7, angle: 60, distance: 15, size: 20 },
+      satin: { enabled: true, color: '#000044', opacity: 0.3, angle: 19, distance: 30, size: 40, invert: false },
+      gradientOverlay: { enabled: true, opacity: 0.4, style: 'radial', angle: 90, scale: 100, reverse: false, stops: [{ pos: 0, color: '#ffffff', opacity: 0 }, { pos: 1, color: '#ff8800', opacity: 1 }] },
+    };
     const off = DOCM.newLayer('raster', Math.round(W / 4), Math.round(H / 4), 'Offset'); off.x = Math.round(W * 0.05) + 3; off.y = Math.round(H * 0.55) + 7; off.blend = 'screen';
     { const x = ctx(off.canvas); x.fillStyle = '#33ff99'; x.fillRect(0, 0, off.canvas.width, off.canvas.height); x.clearRect(10, 10, off.canvas.width / 2, off.canvas.height / 2); }
     const layers = [bg, mult, lev, grp, off];
@@ -51,7 +57,7 @@ export async function buildDoc(page, W, H, { styles = true } = {}) {
     d.layers.push(...layers); d.activeId = paint.id; d.dirty = false;
     app.openDoc(d);
     setTool('brush');
-  }, { W, H, styles });
+  }, { W, H, styles, groupStyles });
   await page.waitForTimeout(1500);
 }
 

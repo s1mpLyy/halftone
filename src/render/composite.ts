@@ -4,6 +4,8 @@ import { type Canvas, type Rect, createCanvas, ctx2d, hexToRgb, rectIntersect, r
 export { hasStyles };
 import { adjuster, applyAdjustment, applyLut, type Kernel } from '../ops/adjust';
 import { gaussianBlur } from '../ops/filters';
+import { fillGradient, gradientLut, patternPixels } from '../core/fill';
+import type { PatternData } from '../core/doc';
 
 export interface LiveStroke {
   layerId: number;
@@ -97,6 +99,50 @@ function inverseAlpha(c: Canvas): Canvas {
 }
 
 // ---- layer styles ----
+// Decoded pattern tiles, by pattern data and scale (the same few patterns are used over and over).
+const tileCache = new Map<string, Canvas>();
+function patternTile(p: PatternData, scale: number): Canvas | null {
+  if (!p || !(p.w > 0) || !(p.h > 0)) return null;
+  const sc = Math.max(0.01, scale / 100);
+  const tw = Math.max(1, Math.round(p.w * sc)), th = Math.max(1, Math.round(p.h * sc));
+  const key = `${fingerprint(p.data)}|${p.w}x${p.h}|${tw}x${th}`;
+  let t = tileCache.get(key);
+  if (t) return t;
+  const raw = createCanvas(p.w, p.h);
+  ctx2d(raw).putImageData(new ImageData(patternPixels(p) as any, p.w, p.h), 0, 0);
+  if (tw === p.w && th === p.h) t = raw;
+  else { t = createCanvas(tw, th); const x = ctx2d(t); x.imageSmoothingQuality = 'high'; x.drawImage(raw, 0, 0, tw, th); }
+  if (tileCache.size > 32) tileCache.delete(tileCache.keys().next().value!);
+  tileCache.set(key, t);
+  return t;
+}
+/** Short stand-in for a long string (pattern pixels), so cache keys stay cheap to build and compare. */
+const fpCache = new Map<string, string>();
+function fingerprint(s: string): string {
+  if (s.length < 64) return s;
+  let f = fpCache.get(s);
+  if (f) return f;
+  let h1 = 0x811c9dc5, h2 = 0x01000193;
+  for (let i = 0; i < s.length; i++) { const c = s.charCodeAt(i); h1 = Math.imul(h1 ^ c, 16777619); h2 = Math.imul(h2 + c, 2246822519) ^ (h2 >>> 13); }
+  f = `#${s.length}:${(h1 >>> 0).toString(36)}${(h2 >>> 0).toString(36)}`;
+  if (fpCache.size > 64) fpCache.delete(fpCache.keys().next().value!);
+  fpCache.set(s, f);
+  return f;
+}
+const styleKey = (st: LayerStyles | null) => JSON.stringify(st, (k, v) => (k === 'data' && typeof v === 'string' ? fingerprint(v) : v));
+
+/** Everything about a group's descendants that changes how the group looks. */
+function treeKey(list: Layer[]): string {
+  let k = '';
+  for (const c of list) {
+    k += `[${c.id}:${c.version}:${+c.visible}:${c.opacity}:${c.blend}:${+c.clip}:${c.x},${c.y}:${c.mask ? 1 : 0}${+c.maskEnabled}`;
+    if (c.adjust) k += JSON.stringify(c.adjust);
+    if (c.styles) k += styleKey(c.styles);
+    if (c.kind === 'group') k += treeKey(c.children);
+    k += ']';
+  }
+  return k;
+}
 const styleCache = new Map<number, { key: string; under: Canvas | null; over: Canvas | null }>();
 
 function renderStyles(content: Canvas, st: LayerStyles): { under: Canvas | null; over: Canvas | null } {
@@ -113,30 +159,61 @@ function renderStyles(content: Canvas, st: LayerStyles): { under: Canvas | null;
     const g = blurCanvas(dilate(silhouette(content, s.color), s.size / 3), s.size);
     const x = ctx2d(U()); x.globalAlpha = s.opacity; x.drawImage(g, 0, 0); x.drawImage(g, 0, 0); x.globalAlpha = 1;
   }
-  if (st.stroke?.enabled) {
+  if (st.stroke?.enabled && st.stroke.position !== 'inside') {
     const s = st.stroke;
-    const sil = silhouette(content, s.color);
-    if (s.position !== 'inside') {
-      const out = dilate(sil, s.position === 'center' ? s.size / 2 : s.size);
-      const x = ctx2d(U()); x.globalAlpha = s.opacity; x.drawImage(out, 0, 0); x.globalAlpha = 1;
-    }
-    if (s.position !== 'outside') {
-      const inv = dilate(inverseAlpha(content), s.position === 'center' ? s.size / 2 : s.size);
-      const ring = silhouette(content, s.color), rx = ctx2d(ring);
-      rx.globalCompositeOperation = 'destination-in'; rx.drawImage(inv, 0, 0);
-      const x = ctx2d(O()); x.globalAlpha = s.opacity; x.drawImage(ring, 0, 0); x.globalAlpha = 1;
+    const out = dilate(silhouette(content, s.color), s.position === 'center' ? s.size / 2 : s.size);
+    const x = ctx2d(U()); x.globalAlpha = s.opacity; x.drawImage(out, 0, 0); x.globalAlpha = 1;
+  }
+  // Effects drawn over the content, bottom to top: fills first, then shading, then the inner stroke and bevel.
+  /** Draws `c` (already limited to the content's shape) over the content at opacity a. */
+  const drawOver = (c: Canvas, a: number) => { const x = ctx2d(O()); x.globalAlpha = a; x.drawImage(c, 0, 0); x.globalAlpha = 1; };
+  const inside = (c: Canvas) => { const x = ctx2d(c); x.globalCompositeOperation = 'destination-in'; x.drawImage(content, 0, 0); x.globalCompositeOperation = 'source-over'; return c; };
+  if (st.patternOverlay?.enabled) {
+    const s = st.patternOverlay, tile = patternTile(s.pattern, s.scale);
+    if (tile) {
+      const c = createCanvas(w, h), x = ctx2d(c);
+      x.fillStyle = x.createPattern(tile, 'repeat')!; x.fillRect(0, 0, w, h);
+      drawOver(inside(c), s.opacity);
     }
   }
-  if (st.colorOverlay?.enabled) {
-    const s = st.colorOverlay, x = ctx2d(O());
-    const sil = silhouette(content, s.color);
-    x.globalAlpha = s.opacity; x.drawImage(sil, 0, 0); x.globalAlpha = 1;
+  if (st.gradientOverlay?.enabled) {
+    const s = st.gradientOverlay, box = alphaBounds(content);
+    if (box) {
+      const img = new ImageData(w, h);
+      fillGradient(img.data, w, h, box, s.style, s.angle, s.scale, gradientLut(s.stops, s.reverse));
+      const c = createCanvas(w, h); ctx2d(c).putImageData(img, 0, 0);
+      drawOver(inside(c), s.opacity);
+    }
+  }
+  if (st.colorOverlay?.enabled) drawOver(silhouette(content, st.colorOverlay.color), st.colorOverlay.opacity);
+  if (st.satin?.enabled) {
+    // the shape against itself shifted both ways along the angle: where exactly one copy covers a
+    // pixel it is shaded, which gives the satin's soft inner folds once blurred
+    const s = st.satin, a = (s.angle * Math.PI) / 180, dx = Math.cos(a) * s.distance, dy = -Math.sin(a) * s.distance;
+    const m = createCanvas(w, h), mx = ctx2d(m);
+    mx.drawImage(content, dx, dy); mx.globalCompositeOperation = 'xor'; mx.drawImage(content, -dx, -dy);
+    let sh = blurCanvas(silhouette(m, s.color), s.size);
+    if (s.invert) { const v = createCanvas(w, h), vx = ctx2d(v); vx.fillStyle = s.color; vx.fillRect(0, 0, w, h); vx.globalCompositeOperation = 'destination-out'; vx.drawImage(sh, 0, 0); sh = v; }
+    drawOver(inside(sh), s.opacity);
   }
   if (st.innerGlow?.enabled) {
     const s = st.innerGlow;
-    const g = blurCanvas(silhouette(inverseAlpha(content), s.color), s.size);
-    const gx = ctx2d(g); gx.globalCompositeOperation = 'destination-in'; gx.drawImage(content, 0, 0);
-    const x = ctx2d(O()); x.globalAlpha = s.opacity; x.drawImage(g, 0, 0); x.globalAlpha = 1;
+    drawOver(inside(blurCanvas(silhouette(inverseAlpha(content), s.color), s.size)), s.opacity);
+  }
+  if (st.innerShadow?.enabled) {
+    // everything outside the shape, moved away from the light, falls on the inner edge facing it
+    const s = st.innerShadow, a = (s.angle * Math.PI) / 180;
+    const m = createCanvas(w, h), mx = ctx2d(m);
+    mx.fillStyle = s.color; mx.fillRect(0, 0, w, h);
+    mx.globalCompositeOperation = 'destination-out'; mx.drawImage(content, -Math.cos(a) * s.distance, Math.sin(a) * s.distance);
+    drawOver(inside(blurCanvas(m, s.size)), s.opacity);
+  }
+  if (st.stroke?.enabled && st.stroke.position !== 'outside') {
+    const s = st.stroke;
+    const inv = dilate(inverseAlpha(content), s.position === 'center' ? s.size / 2 : s.size);
+    const ring = silhouette(content, s.color), rx = ctx2d(ring);
+    rx.globalCompositeOperation = 'destination-in'; rx.drawImage(inv, 0, 0);
+    drawOver(ring, s.opacity);
   }
   if (st.bevel?.enabled) {
     const s = st.bevel;
@@ -161,17 +238,43 @@ function renderStyles(content: Canvas, st: LayerStyles): { under: Canvas | null;
   return { under, over };
 }
 
-/** Style layers are computed on the whole (doc-sized) layer content and cached; region renders reuse them. */
-function stylesFor(doc: Doc, l: Layer, live: LiveStroke | null | undefined) {
-  const key = `${l.version}|${doc.w}x${doc.h}|${JSON.stringify(l.styles)}`;
+/**
+ * Style layers are computed on the whole (doc-sized) layer content and cached; region renders reuse them.
+ * For a group the content is its children composited together, so the key covers all of them.
+ */
+function styleCacheKey(doc: Doc, l: Layer, o: CompositeOpts) {
+  let key = `${l.version}|${doc.w}x${doc.h}|${styleKey(l.styles)}`;
+  if (l.kind === 'group') key += `|${o.hideId ?? ''}|${treeKey(l.children)}`;
+  return key;
+}
+const liveInside = (l: Layer, live: LiveStroke | null | undefined): boolean =>
+  !!live && (live.layerId === l.id || (l.kind === 'group' && l.children.some(c => liveInside(c, live))));
+function stylesFor(doc: Doc, l: Layer, o: CompositeOpts) {
+  const key = styleCacheKey(doc, l, o);
   const c = styleCache.get(l.id);
-  if (c && (c.key === key || (live && live.layerId === l.id))) return c;
+  // during a live stroke the styles keep their last look; they are redrawn once the stroke is committed
+  if (c && (c.key === key || liveInside(l, o.live))) return c;
   const content = pool.get(doc.w, doc.h);
-  layerContent(doc, l, live, content);
+  if (l.kind === 'group') renderList(doc, l.children, content, { live: o.live, hideId: o.hideId });
+  else layerContent(doc, l, o.live, content);
   const r = { key, ...renderStyles(content, l.styles!) };
   pool.put(content);
   styleCache.set(l.id, r);
   return r;
+}
+
+/** True when a styled group would draw differently from its cached styles: its look can then change anywhere, not just in the edited region. */
+export function groupStylesStale(doc: Doc, o: CompositeOpts = {}): boolean { return staleGroupStyles(doc, doc.layers, o); }
+function staleGroupStyles(doc: Doc, list: Layer[], o: CompositeOpts): boolean {
+  for (const l of list) {
+    if (l.kind !== 'group' || !l.visible || l.id === o.hideId) continue;
+    if (hasStyles(l)) {
+      const c = styleCache.get(l.id);
+      if (!c || (c.key !== styleCacheKey(doc, l, o) && !liveInside(l, o.live))) return true;
+    }
+    if (staleGroupStyles(doc, l.children, o)) return true;
+  }
+  return false;
 }
 
 // ---- compositing ----
@@ -222,17 +325,18 @@ function applyMask(doc: Doc, l: Layer, o: CompositeOpts, target: Canvas) {
 /** Produces the fully rendered surface (styles + content + mask) for a non-adjustment layer. Caller must pool.put it. */
 function layerSurface(doc: Doc, l: Layer, o: CompositeOpts): Canvas {
   const surf = surface(doc, o);
-  if (l.kind === 'group') {
-    renderList(doc, l.children, surf, o);
-  } else if (hasStyles(l)) {
-    const st = stylesFor(doc, l, o.live);
+  if (hasStyles(l)) {
+    const st = stylesFor(doc, l, o);
     const content = surface(doc, o), r = regionOf(doc, o);
-    layerContent(doc, l, o.live, content);
+    if (l.kind === 'group') renderList(doc, l.children, content, o);
+    else layerContent(doc, l, o.live, content);
     const x = ctx2d(surf);
     if (st.under) x.drawImage(st.under, 0, 0);
     x.drawImage(content, r.x, r.y);
     if (st.over) x.drawImage(st.over, 0, 0);
     pool.put(content);
+  } else if (l.kind === 'group') {
+    renderList(doc, l.children, surf, o);
   } else {
     layerContent(doc, l, o.live, surf);
   }
@@ -402,6 +506,7 @@ function alphaBounds(c: Canvas): Rect | null {
 function contentBounds(doc: Doc, l: Layer, o: CompositeOpts, scan: boolean): Rect | null {
   const all = { x: 0, y: 0, w: doc.w, h: doc.h };
   if (o.live && o.live.layerId === l.id) return all;
+  if (hasStyles(l)) return all;
   if (l.kind === 'group') {
     let r: Rect | null = null;
     for (const c of l.children) if (c.visible && c.id !== o.hideId && c.kind !== 'adjustment') {
@@ -410,7 +515,7 @@ function contentBounds(doc: Doc, l: Layer, o: CompositeOpts, scan: boolean): Rec
     }
     return r;
   }
-  if (l.kind === 'adjustment' || hasStyles(l)) return all;
+  if (l.kind === 'adjustment') return all;
   const c = l.canvas;
   let cb: Rect | null = { x: 0, y: 0, w: c.width, h: c.height };
   const hit = boundsCache.get(c);
@@ -484,7 +589,7 @@ export function regionClamp(doc: Doc, r: Rect): Rect | null {
 export function composite(doc: Doc, out: Canvas, o: CompositeOpts = {}): Canvas {
   const x = ctx2d(out);
   const r = o.region && regionClamp(doc, o.region);
-  if (o.region && out.width === doc.w && out.height === doc.h) {
+  if (o.region && out.width === doc.w && out.height === doc.h && !staleGroupStyles(doc, doc.layers, o)) {
     if (!r) return out;
     if (r.w < doc.w || r.h < doc.h) {
       const s = surface(doc, { ...o, region: r });

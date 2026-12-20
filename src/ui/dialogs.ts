@@ -1,5 +1,6 @@
 import { app } from '../core/app';
-import { Doc, type Layer, type LayerStyles, newLayer, bump } from '../core/doc';
+import { Doc, type Layer, type LayerStyles, type PatternData, newLayer, bump } from '../core/doc';
+import { BUILTIN_PATTERNS, PATTERN_MAX, bytesToBase64 } from '../core/fill';
 import { applyPixelOp, cannotPaint, clipToSelection, paintTarget, pixelEdit } from '../core/edit';
 import { resizeImage, resizeCanvas, rotateDoc, sizeProblem } from '../core/docops';
 import { colorRange, combine, grow, shrink } from '../core/selection';
@@ -156,11 +157,25 @@ export function defaultStyles(): Required<LayerStyles> {
     innerGlow: { enabled: false, color: '#ffffff', opacity: 0.6, size: 10 },
     bevel: { enabled: false, size: 8, depth: 100, angle: 120, highlight: '#ffffff', shadow: '#000000', opacity: 0.6 },
     colorOverlay: { enabled: false, color: '#ff8a3d', opacity: 1 },
+    innerShadow: { enabled: false, color: '#000000', opacity: 0.6, angle: 120, distance: 5, size: 8 },
+    satin: { enabled: false, color: '#000000', opacity: 0.4, angle: 20, distance: 10, size: 14, invert: false },
+    gradientOverlay: { enabled: false, opacity: 1, style: 'linear', angle: 90, scale: 100, reverse: false, stops: [{ pos: 0, color: '#000000', opacity: 1 }, { pos: 1, color: '#ffffff', opacity: 1 }] },
+    patternOverlay: { enabled: false, opacity: 1, scale: 100, pattern: BUILTIN_PATTERNS[0] },
   };
+}
+
+/** Reads an image file into a pattern tile (scaled down to PATTERN_MAX on its longest side). */
+async function patternFromFile(f: File): Promise<PatternData> {
+  const bmp = await createImageBitmap(f);
+  const k = Math.min(1, PATTERN_MAX / Math.max(bmp.width, bmp.height));
+  const w = Math.max(1, Math.round(bmp.width * k)), h = Math.max(1, Math.round(bmp.height * k));
+  const c = createCanvas(w, h), x = ctx2d(c); x.imageSmoothingQuality = 'high'; x.drawImage(bmp, 0, 0, w, h); bmp.close();
+  const name = f.name.replace(/\.[^.]+$/, '') || 'Pattern';
+  return { id: 'halftone-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8), name, w, h, data: bytesToBase64(x.getImageData(0, 0, w, h).data) };
 }
 export function layerStyleDialog() {
   const d = app.doc!, l = d.active;
-  if (!l || l.kind === 'adjustment' || l.kind === 'group') { app.toast('Select a pixel, text or shape layer', 'error'); return; }
+  if (!l || l.kind === 'adjustment') { app.toast('Select a layer or group', 'error'); return; }
   const before = d.capture();
   const st: Required<LayerStyles> = { ...defaultStyles(), ...structuredClone(l.styles || {}) } as any;
   const upd = () => { l.styles = structuredClone(st); bump(l); view.invalidate(); };
@@ -174,10 +189,50 @@ export function layerStyleDialog() {
     sec('Inner Glow', st.innerGlow, [C('Color', st.innerGlow, 'color'), S('Opacity', st.innerGlow, 'opacity', 0, 1, 0.01), S('Size', st.innerGlow, 'size', 1, 150)]),
     sec('Bevel', st.bevel, [S('Size', st.bevel, 'size', 1, 100), S('Depth', st.bevel, 'depth', 1, 500), S('Angle', st.bevel, 'angle', -180, 180), C('Highlight', st.bevel, 'highlight'), C('Shadow', st.bevel, 'shadow'), S('Opacity', st.bevel, 'opacity', 0, 1, 0.01)]),
     sec('Color Overlay', st.colorOverlay, [C('Color', st.colorOverlay, 'color'), S('Opacity', st.colorOverlay, 'opacity', 0, 1, 0.01)]),
+    sec('Inner Shadow', st.innerShadow, [C('Color', st.innerShadow, 'color'), S('Opacity', st.innerShadow, 'opacity', 0, 1, 0.01), S('Angle', st.innerShadow, 'angle', -180, 180), S('Distance', st.innerShadow, 'distance', 0, 200), S('Size', st.innerShadow, 'size', 0, 150)]),
+    sec('Satin', st.satin, [C('Color', st.satin, 'color'), S('Opacity', st.satin, 'opacity', 0, 1, 0.01), S('Angle', st.satin, 'angle', -180, 180), S('Distance', st.satin, 'distance', 1, 250), S('Size', st.satin, 'size', 0, 250), checkbox('Invert', st.satin, 'invert', upd)]),
+    gradientSection(st.gradientOverlay, sec, S, upd),
+    patternSection(st.patternOverlay, sec, S, upd),
   );
   dialog('Layer Style', body, { wide: true,
     onOk: () => { upd(); d.history.pushSnapshot('Layer Style', before, d.capture()); d.events.emit('layers'); },
     onCancel: () => { d.restore(before); } });
+}
+
+type Sec = (title: string, o: any, kids: HTMLElement[]) => HTMLElement;
+type Sl = (label: string, o: any, k: string, min: number, max: number, step?: number) => HTMLElement;
+function gradientSection(g: Required<LayerStyles>['gradientOverlay'], sec: Sec, S: Sl, upd: () => void) {
+  if (!g.stops?.length) g.stops = [{ pos: 0, color: '#000000', opacity: 1 }, { pos: 1, color: '#ffffff', opacity: 1 }];
+  g.stops.sort((a, b) => a.pos - b.pos);
+  // the dialog edits the two end colours; any stops in between (from a PSD) are kept as they are
+  const ends = { start: g.stops[0].color, end: g.stops[g.stops.length - 1].color };
+  const setEnds = () => {
+    if (g.stops.length < 2) g.stops.push({ pos: 1, color: ends.end, opacity: 1 });
+    g.stops[0].color = ends.start; g.stops[g.stops.length - 1].color = ends.end; upd();
+  };
+  const mid = g.stops.length > 2 ? el('div', { class: 'hint' }, `${g.stops.length - 2} colour stop${g.stops.length > 3 ? 's' : ''} in between kept`) : null;
+  return sec('Gradient Overlay', g, [
+    colorInput('From', ends, 'start', setEnds), colorInput('To', ends, 'end', setEnds), ...(mid ? [mid] : []),
+    select('Style', g, 'style', [['Linear', 'linear'], ['Radial', 'radial'], ['Angle', 'angle'], ['Reflected', 'reflected'], ['Diamond', 'diamond']], upd),
+    S('Angle', g, 'angle', -180, 180), S('Scale', g, 'scale', 10, 150), S('Opacity', g, 'opacity', 0, 1, 0.01), checkbox('Reverse', g, 'reverse', upd),
+  ]);
+}
+function patternSection(p: Required<LayerStyles>['patternOverlay'], sec: Sec, S: Sl, upd: () => void) {
+  const wrap = el('div', { class: 'fx-pattern' });
+  const build = () => {
+    const opts: [string, PatternData][] = BUILTIN_PATTERNS.map(b => [b.name, b]);
+    const cur = BUILTIN_PATTERNS.find(b => b.id === p.pattern?.id);
+    if (cur) p.pattern = cur; else if (p.pattern) opts.unshift([p.pattern.name || 'Pattern', p.pattern]);
+    const file = el('input', { type: 'file', accept: 'image/*', style: 'display:none' }) as HTMLInputElement;
+    file.addEventListener('change', async () => {
+      const f = file.files?.[0]; if (!f) return;
+      try { p.pattern = await patternFromFile(f); p.enabled = true; upd(); build(); }
+      catch { app.toast('That image couldn’t be read', 'error'); }
+    });
+    wrap.replaceChildren(select('Pattern', p, 'pattern', opts, upd), el('button', { class: 'btn', onclick: () => file.click() }, 'Load image…'), file);
+  };
+  build();
+  return sec('Pattern Overlay', p, [wrap, S('Scale', p, 'scale', 1, 1000), S('Opacity', p, 'opacity', 0, 1, 0.01)]);
 }
 
 // ---------------- Selection dialogs ----------------

@@ -1,8 +1,8 @@
 // Pure mapping between Halftone's text/layer-style model and ag-psd's PSD structures.
 // Type-only imports on purpose: this module has no DOM or runtime dependencies,
 // so the round-trip tests can load it straight into Node.
-import type { Color, LayerEffectsInfo, LayerTextData, UnitsValue, BlendMode } from 'ag-psd';
-import type { LayerStyles, TextData } from '../core/doc';
+import type { Color, LayerEffectsInfo, LayerTextData, UnitsValue, BlendMode, PatternInfo, EffectSolidGradient, EffectNoiseGradient, ColorStop, OpacityStop } from 'ag-psd';
+import type { GradientStop, LayerStyles, PatternData, TextData } from '../core/doc';
 
 export type Warn = (msg: string) => void;
 
@@ -38,7 +38,75 @@ const units = (v: number): UnitsValue => ({ units: 'Pixels', value: Math.round(v
 const r2 = (v: number) => Math.round(v * 1000) / 1000;
 
 // ---------- layer effects ----------
-export function effectsToStyles(fx: LayerEffectsInfo | undefined, globalAngle: number, warn: Warn): LayerStyles | null {
+/** Interpolates a stop list (sorted by location) at t, ignoring midpoints. */
+function stopAt<T extends { location: number }>(list: T[], t: number, get: (s: T) => number[]): number[] {
+  if (t <= list[0].location) return get(list[0]);
+  for (let i = 1; i < list.length; i++) if (t <= list[i].location) {
+    const a = list[i - 1], b = list[i], span = b.location - a.location, f = span > 0 ? (t - a.location) / span : 1;
+    const va = get(a), vb = get(b);
+    return va.map((v, j) => v + (vb[j] - v) * f);
+  }
+  return get(list[list.length - 1]);
+}
+/** PSD gradient (separate colour and opacity stops) → Halftone stops (one list, each with colour and opacity). */
+export function gradientFromPsd(g: EffectSolidGradient | EffectNoiseGradient | undefined, warn: Warn): GradientStop[] {
+  const fallback: GradientStop[] = [{ pos: 0, color: '#000000', opacity: 1 }, { pos: 1, color: '#ffffff', opacity: 1 }];
+  if (!g) return fallback;
+  if (g.type === 'noise') { warn('Noise gradients are shown as black to white'); return fallback; }
+  const sg = g as EffectSolidGradient;
+  const cs = [...(sg.colorStops || [])].sort((a, b) => a.location - b.location);
+  const os = [...(sg.opacityStops || [])].sort((a, b) => a.location - b.location);
+  if (!cs.length) return fallback;
+  if ([...cs, ...os].some(s => s.midpoint !== undefined && Math.abs(s.midpoint - 0.5) > 0.01)) warn('Gradient midpoints are shown evenly spaced');
+  const rgb = (s: ColorStop) => { const c = hexToColor(colorToHex(s.color, s.type === 'background' ? '#ffffff' : '#000000')); return [c.r, c.g, c.b]; };
+  const locs = [...new Set([...cs, ...os].map(s => r2(clamp(s.location, 0, 1))))].sort((a, b) => a - b);
+  return locs.map(pos => {
+    const [r, g2, b] = stopAt(cs, pos, rgb);
+    const op = os.length ? stopAt(os, pos, (s: OpacityStop) => [s.opacity])[0] : 1;
+    return { pos, color: '#' + hex2(r) + hex2(g2) + hex2(b), opacity: r2(clamp(op, 0, 1)) };
+  });
+}
+export function gradientToPsd(stops: GradientStop[]): EffectSolidGradient {
+  const s = [...stops].sort((a, b) => a.pos - b.pos);
+  return {
+    name: 'Custom', type: 'solid', smoothness: 1,
+    colorStops: s.map(st => ({ color: hexToColor(st.color), location: st.pos, midpoint: 0.5 })),
+    opacityStops: s.map(st => ({ opacity: st.opacity, location: st.pos, midpoint: 0.5 })),
+  };
+}
+
+// ---------- patterns ----------
+// (Same encoding as src/core/fill.ts; repeated here so this module has no runtime imports.)
+const PATTERN_MAX = 1024;
+function bytesToBase64(b: Uint8Array): string {
+  let s = '';
+  for (let i = 0; i < b.length; i += 0x8000) s += String.fromCharCode.apply(null, Array.from(b.subarray(i, i + 0x8000)));
+  return btoa(s);
+}
+function patternBytes(p: PatternData): Uint8Array {
+  const n = p.w * p.h * 4, out = new Uint8Array(n);
+  let bin = '';
+  try { bin = atob(p.data); } catch { /* damaged: transparent */ }
+  for (let i = 0; i < Math.min(n, bin.length); i++) out[i] = bin.charCodeAt(i);
+  return out;
+}
+export function patternFromPsd(p: PatternInfo, warn: Warn): PatternData | null {
+  const w = p.bounds?.w | 0, h = p.bounds?.h | 0;
+  if (w <= 0 || h <= 0 || !p.data || p.data.length < w * h * 4) return null;
+  if (w > PATTERN_MAX || h > PATTERN_MAX) warn(`Pattern “${p.name}” is very large and makes files bigger`);
+  return { id: p.id, name: (p.name || 'Pattern').replace(/\0+$/, ''), w, h, data: bytesToBase64(p.data.subarray(0, w * h * 4)) };
+}
+export function patternToPsd(p: PatternData): PatternInfo {
+  return { name: p.name || 'Pattern', id: p.id, x: 0, y: 0, bounds: { x: 0, y: 0, w: p.w, h: p.h }, data: patternBytes(p) };
+}
+/** Every pattern the styles of these layers use, once each (PSD keeps patterns per document). */
+export function patternsOf(styles: (LayerStyles | null | undefined)[]): PatternData[] {
+  const seen = new Map<string, PatternData>();
+  for (const st of styles) { const p = st?.patternOverlay?.pattern; if (p && !seen.has(p.id)) seen.set(p.id, p); }
+  return [...seen.values()];
+}
+
+export function effectsToStyles(fx: LayerEffectsInfo | undefined, globalAngle: number, warn: Warn, patterns: PatternInfo[] = []): LayerStyles | null {
   if (!fx) return null;
   const off = !!fx.disabled;
   const scale = fx.scale ?? 1;
@@ -83,8 +151,34 @@ export function effectsToStyles(fx: LayerEffectsInfo | undefined, globalAngle: n
     extra(fx.solidFill, 'colour overlay');
     st.colorOverlay = { enabled: on(sf), color: colorToHex(sf.color), opacity: r2(sf.opacity ?? 1) };
   }
-  const unsupported: [unknown, string][] = [[fx.innerShadow?.length, 'Inner shadow'], [fx.satin, 'Satin'], [fx.gradientOverlay?.length, 'Gradient overlay'], [fx.patternOverlay, 'Pattern overlay']];
-  for (const [v, name] of unsupported) if (v) warn(`${name} effects aren’t supported yet and were dropped`);
+  const is = fx.innerShadow?.[0];
+  if (is) {
+    extra(fx.innerShadow, 'inner shadow');
+    st.innerShadow = { enabled: on(is), color: colorToHex(is.color), opacity: r2(is.opacity ?? 0.75), angle: angleOf(is), distance: px(is.distance, scale, 5), size: px(is.size, scale, 5) };
+  }
+  const sa = fx.satin;
+  if (sa) {
+    st.satin = { enabled: on(sa), color: colorToHex(sa.color), opacity: r2(sa.opacity ?? 0.5), angle: sa.angle ?? 19, distance: px(sa.distance, scale, 11), size: px(sa.size, scale, 14), invert: !!sa.invert };
+  }
+  const go = fx.gradientOverlay?.[0];
+  if (go) {
+    extra(fx.gradientOverlay, 'gradient overlay');
+    if (go.offset && (Math.abs(go.offset.x) > 0.01 || Math.abs(go.offset.y) > 0.01)) warn('Gradient overlay offsets aren’t kept');
+    st.gradientOverlay = {
+      enabled: on(go), opacity: r2(go.opacity ?? 1), style: go.type || 'linear', angle: go.angle ?? 90,
+      scale: r2(go.scale ?? 100), reverse: !!go.reverse, stops: gradientFromPsd(go.gradient as any, warn),
+    };
+  }
+  const po = fx.patternOverlay;
+  if (po) {
+    const src = po.pattern && patterns.find(p => p.id === po.pattern!.id);
+    const pat = src && patternFromPsd(src, warn);
+    if (!pat) warn(`Pattern overlay “${po.pattern?.name || ''}” has no pattern in the file and was dropped`);
+    else {
+      if (po.angle) warn('Rotated pattern overlays are shown unrotated');
+      st.patternOverlay = { enabled: on(po), opacity: r2(po.opacity ?? 1), scale: r2(po.scale ?? 100), pattern: pat };
+    }
+  }
   return Object.keys(st).length ? st : null;
 }
 
@@ -121,6 +215,22 @@ export function stylesToEffects(st: LayerStyles | null | undefined): LayerEffect
   if (st.colorOverlay) {
     const s = st.colorOverlay;
     fx.solidFill = [{ ...base(s.enabled), color: hexToColor(s.color), opacity: s.opacity, blendMode: normal }];
+  }
+  if (st.innerShadow) {
+    const s = st.innerShadow;
+    fx.innerShadow = [{ ...base(s.enabled), color: hexToColor(s.color), opacity: s.opacity, angle: s.angle, useGlobalLight: false, distance: units(s.distance), size: units(s.size), choke: units(0), blendMode: normal, antialiased: false }];
+  }
+  if (st.satin) {
+    const s = st.satin;
+    fx.satin = { ...base(s.enabled), color: hexToColor(s.color), opacity: s.opacity, angle: s.angle, distance: units(s.distance), size: units(s.size), invert: s.invert, blendMode: normal, antialiased: false };
+  }
+  if (st.gradientOverlay) {
+    const s = st.gradientOverlay;
+    fx.gradientOverlay = [{ ...base(s.enabled), opacity: s.opacity, blendMode: normal, align: true, scale: s.scale, dither: false, reverse: s.reverse, type: s.style, angle: s.angle, offset: { x: 0, y: 0 }, gradient: gradientToPsd(s.stops), interpolationMethod: 'classic' }];
+  }
+  if (st.patternOverlay) {
+    const s = st.patternOverlay;
+    fx.patternOverlay = { ...base(s.enabled), opacity: s.opacity, blendMode: normal, scale: s.scale, angle: 0, align: true, phase: { x: 0, y: 0 }, pattern: { name: s.pattern.name || 'Pattern', id: s.pattern.id } };
   }
   return Object.keys(fx).length > 1 ? fx : undefined;
 }

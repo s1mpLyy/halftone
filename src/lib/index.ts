@@ -24,6 +24,8 @@ setOpsWorker(() => new OpsWorker());
 export { ADJUSTMENTS, FILTERS, BLEND_MODES };
 export { configureAI, disposeAI, type AIOptions, type AIModel, type AIProgress, type SubjectOptions } from './ai';
 export type { AdjustType, FilterType, Fmt as ExportFormat, LayerStyles, TextData, ShapeData, LayerKind, Rect };
+export type { GradientStop, GradientStyle, PatternData } from '../core/doc';
+export { BUILTIN_PATTERNS } from '../core/fill';
 export type { AdjustParams, FilterParams } from './params';
 import type { AdjustParams, FilterParams } from './params';
 

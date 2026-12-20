@@ -44,13 +44,13 @@ npm run e2e:package     # packs it, installs it in a fresh Vite app, type-checks
 - **Adjustments** (destructive or as adjustment layers): brightness/contrast, levels, curves, exposure, hue/saturation, color balance, vibrance, black & white, invert, threshold, posterize.
 - **Filters:** gaussian, box and motion blur, unsharp mask, add noise, mosaic, twirl, pinch, spherize, wave, ripple, liquify. Heavy filters run in a Web Worker.
 - **On-device AI:** Select > Subject, an Object Selection tool (drag a box around an object) and Layer > Remove background (adds a layer mask, so it stays editable). Runs with onnxruntime-web in a Web Worker; nothing is uploaded. **AI quality** (Select or Layer menu, or the Object Selection options) picks the model: *Fast* (U²-Net small, 4.6 MB, under a second) or *High detail* (ISNet, 178 MB downloaded once, 4-7 s per photo, much better on hair, fur and thin parts). If the high-detail model can't load, it falls back to Fast. The runtime (~15 MB WASM) and models load only on first use and are cached.
-- **Layer styles:** drop shadow, stroke, outer glow, inner glow, bevel, color overlay.
+- **Layer styles:** drop shadow, inner shadow, stroke, outer glow, inner glow, bevel, satin, color overlay, gradient overlay (linear, radial, angle, reflected, diamond) and pattern overlay (built-in tiles or your own image), on layers and on groups.
 
 ## PSD support
 
 - Text layers are written as real Photoshop point text (font, size, colour, bold/italic, alignment, leading, tracking) and read back as editable Halftone text. Photoshop's own rendering is kept until you edit the text.
-- Drop shadow, stroke, outer glow, inner glow, bevel and colour overlay are written as Photoshop layer effects and read back as editable layer styles (including disabled ones and the global light angle).
-- Approximated on import, with a warning: paragraph (box) text becomes point text, rotated/warped text loses its transform when edited, mixed styles use the first style, gradient/pattern strokes and glows become solid colours, non-inner bevel styles render as inner bevel. Vertical text and text on a path stay as pixels. Inner shadow, satin, gradient overlay and pattern overlay are dropped. Effects on groups are kept for saving but not drawn yet.
+- Every layer style above is written as a Photoshop layer effect and read back as an editable layer style (including disabled ones, the global light angle, effects on groups, and the patterns that pattern overlays use).
+- Approximated on import, with a warning: paragraph (box) text becomes point text, rotated/warped text loses its transform when edited, mixed styles use the first style, gradient/pattern strokes and glows become solid colours, non-inner bevel styles render as inner bevel. Vertical text and text on a path stay as pixels. Noise gradients become black to white, gradient midpoints become evenly spaced, gradient offsets and pattern rotation are not kept, and a pattern overlay whose pattern isn't in the file is dropped. Effects are drawn in Normal mode whatever blend mode the file gives them.
 
 ## Install and offline use
 
