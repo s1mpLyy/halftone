@@ -116,8 +116,10 @@ const noSideScroll = p => p.evaluate(() => document.documentElement.scrollWidth 
     await touch('touchEnd', []); await p.waitForTimeout(100);
     assert.equal(await ev(`${H}.app.doc.history.index`), h0 + 1, 'stroke not recorded');
     // a tap's click can arrive a little after the touch on a busy machine: wait for it, don't sleep a fixed time
+    await ev(`(() => { window.__taps = []; for (const t of ['pointerdown', 'pointerup', 'click', 'touchend']) addEventListener(t, e => __taps.push(t + ':' + (e.target.className?.baseVal ?? e.target.className)), true); })()`);
     await p.tap('.undo-btn'); await historyAt(h0);
-    assert.equal(await ev(`${H}.app.doc.history.index`), h0);
+    const why = await ev(`JSON.stringify({ index: ${H}.app.doc.history.index, steps: ${H}.app.doc.history.stack.map(c => c.label), undoDisabled: document.querySelector('.undo-btn').disabled, events: __taps })`);
+    assert.equal(await ev(`${H}.app.doc.history.index`), h0, 'undo tap: ' + why);
     assert.ok(await p.locator('.undo-btn').isDisabled() === (h0 === 0));
     await p.tap('.redo-btn'); await historyAt(h0 + 1);
     assert.equal(await ev(`${H}.app.doc.history.index`), h0 + 1);
