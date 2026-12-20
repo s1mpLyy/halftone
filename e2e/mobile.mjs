@@ -113,7 +113,9 @@ const noSideScroll = p => p.evaluate(() => document.documentElement.scrollWidth 
     const h0 = await ev(`${H}.app.doc.history.index`);
     await touch('touchStart', [[cx - 60, cy + 30]]);
     for (let i = 1; i <= 8; i++) { await touch('touchMove', [[cx - 60 + i * 15, cy + 30]]); await p.waitForTimeout(10); }
-    await touch('touchEnd', []); await p.waitForTimeout(100);
+    // let Chrome's gesture handling settle: a tap right after a fast emulated swipe can be taken as
+    // "stop the fling" and never become a click (seen on CI's Chrome only)
+    await touch('touchEnd', []); await p.waitForTimeout(600);
     assert.equal(await ev(`${H}.app.doc.history.index`), h0 + 1, 'stroke not recorded');
     // a tap's click can arrive a little after the touch on a busy machine: wait for it, don't sleep a fixed time
     await ev(`(() => { window.__taps = []; for (const t of ['pointerdown', 'pointerup', 'click', 'touchend']) addEventListener(t, e => __taps.push(t + ':' + (e.target.className?.baseVal ?? e.target.className)), true); })()`);
