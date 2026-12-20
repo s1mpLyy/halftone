@@ -36,6 +36,10 @@ The app is TypeScript and Vite with a plain DOM UI (no framework). Compositing u
 4. Add or update a check in `e2e/` or `test/` for bug fixes and new features where you can.
 5. If you add, remove or upgrade a dependency, run `npm run notices` to regenerate `THIRD_PARTY_NOTICES.md`, and only add dependencies with a license compatible with MIT.
 
+Every pull request runs the type check, unit tests, build and the browser tests on GitHub Actions (`.github/workflows/ci.yml`), plus a CodeQL security scan. The long QA suite (`e2e/qa.mjs`, about 12 minutes) runs after merges to `main` and weekly instead, so for larger changes run it yourself first (`npm run e2e`).
+
+To report a security problem, please follow [SECURITY.md](SECURITY.md) instead of opening a public issue.
+
 By contributing you agree that your contributions are licensed under the project's [MIT License](LICENSE).
 
 ### Code rules worth knowing

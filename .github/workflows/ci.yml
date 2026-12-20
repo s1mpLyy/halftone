@@ -1,0 +1,64 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+# Pull requests from forks run this, so the token stays read-only and no secrets are used.
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  HALFTONE_SKIP_MODELS: '1' # don't download the 178 MB ISNet model
+  CHROME: /usr/bin/google-chrome
+
+jobs:
+  check:
+    name: Type check, unit tests and build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build
+      - run: npm run notices -- --check
+
+  browser:
+    name: Browser tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - name: Start the preview server
+        run: |
+          npx vite preview --port 4173 --strictPort &
+          for i in $(seq 50); do curl -sf http://localhost:4173/ >/dev/null && exit 0; sleep 0.2; done
+          echo "vite preview did not start"; exit 1
+      - run: node e2e/full.mjs
+      - run: node e2e/psd.mjs
+      - run: node e2e/region.mjs
+      - run: node e2e/fastpaths.mjs
+      - name: Library package in a fresh Vite app
+        run: npm run e2e:package
