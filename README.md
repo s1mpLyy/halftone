@@ -128,6 +128,8 @@ aws s3 cp dist/manifest.webmanifest s3://BUCKET/ --cache-control no-cache --cont
 
 Bug reports, ideas and pull requests are welcome. [CONTRIBUTING.md](CONTRIBUTING.md) covers the development setup, the code map, how to run the tests and what a good pull request looks like.
 
+[ROADMAP.md](ROADMAP.md) lists what is planned, and the [good first issues](https://github.com/s1mplyy/halftone/contribute) are a good place to start.
+
 ## License
 
 Halftone is [MIT licensed](LICENSE). It uses [ag-psd](https://github.com/Agamnentzar/ag-psd) (PSD), [UTIF.js](https://github.com/photopea/UTIF.js) (TIFF), [gifenc](https://github.com/mattdesl/gifenc) (GIF) and [onnxruntime-web](https://github.com/microsoft/onnxruntime) (AI inference), all MIT, and the [U²-Net](https://github.com/xuebinqin/U-2-Net) small and [ISNet](https://github.com/xuebinqin/DIS) models (Apache-2.0). Full license texts for these and their dependencies are in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md); model sources and checksums are in [`public/models/README.md`](public/models/README.md).
