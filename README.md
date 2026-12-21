@@ -1,5 +1,7 @@
 # Halftone
 
+[![npm](https://img.shields.io/npm/v/halftone-editor?label=npm%20halftone-editor)](https://www.npmjs.com/package/halftone-editor)
+
 A layered photo editor that runs entirely in the browser. There is no server and no account: images are opened, edited and saved on your device, and the AI tools run locally too, so nothing is uploaded.
 
 **Live demo: [photo-editor.hamzawi.dev](https://photo-editor.hamzawi.dev/)**
@@ -12,7 +14,7 @@ A layered photo editor that runs entirely in the browser. There is no server and
 - On-device background removal and subject selection
 - Installable, works offline, autosaves
 - Works on phones and tablets: pinch to zoom, two fingers to pan, one finger to paint, with a phone layout for small screens
-- The engine is also a library, [`halftone-editor`](packages/halftone-editor/README.md), for other JavaScript projects
+- The engine is also a library on npm, [`halftone-editor`](https://www.npmjs.com/package/halftone-editor), for other JavaScript projects
 
 ## See it in action
 
@@ -39,7 +41,13 @@ npm run dev        # http://localhost:5173
 
 ## Use it as a library
 
-The editing engine is a separate package, [`halftone-editor`](packages/halftone-editor/README.md): open an image, edit layers, apply adjustments and filters, add text and shapes, remove backgrounds, undo, and export, with no UI. `halftone-editor/ops` has the adjustments and filters as plain functions that also run in Node.
+The editing engine is a separate package on npm, [`halftone-editor`](https://www.npmjs.com/package/halftone-editor): open an image, edit layers, apply adjustments and filters, add text and shapes, remove backgrounds, undo, and export, with no UI. `halftone-editor/ops` has the adjustments and filters as plain functions that also run in Node.
+
+```bash
+npm install halftone-editor
+```
+
+The [package README](packages/halftone-editor/README.md) covers the API. To build and test it from this repo:
 
 ```bash
 npm run build:lib       # builds packages/halftone-editor/dist (JS + .d.ts)
