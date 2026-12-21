@@ -1,4 +1,9 @@
-# Halftone
+<h1>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/media/logo-dark.svg">
+    <img src="docs/media/logo-light.svg" alt="Halftone" height="64">
+  </picture>
+</h1>
 
 A layered photo editor that runs entirely in the browser. There is no server and no account: images are opened, edited and saved on your device, and the AI tools run locally too, so nothing is uploaded.
 

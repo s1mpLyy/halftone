@@ -264,7 +264,7 @@ function renderTabs() {
   if (app.doc) showTips(work, D.shortcutsDialog); else hideTips(false);
 }
 const welcome = el('div', { class: 'welcome' },
-  el('div', { class: 'wl-logo', html: ICONS.logo.replace(/width="22" height="22"/, 'width="64" height="64"') }),
+  el('div', { class: 'wl-logo', html: ICONS.logoLarge }),
   el('h1', {}, 'Halftone'),
   el('p', {}, 'A photo editor that runs entirely in your browser. Nothing is uploaded.'),
   el('div', { class: 'wl-actions' },
