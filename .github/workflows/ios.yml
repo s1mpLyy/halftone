@@ -53,7 +53,7 @@ jobs:
         working-directory: ios
         run: |
           set -o pipefail
-          xcodebuild test -project Halftone.xcodeproj -scheme Halftone -destination "id=$SIM" -resultBundlePath "$RUNNER_TEMP/result.xcresult" CODE_SIGNING_ALLOWED=NO 2>&1 | grep -E "error:|warning: .*swift|Test Case|Executed|\*\* |Fatal|crash" 
+          xcodebuild test -IDEBuildingContinueBuildingAfterErrors=YES -project Halftone.xcodeproj -scheme Halftone -destination "id=$SIM" -resultBundlePath "$RUNNER_TEMP/result.xcresult" CODE_SIGNING_ALLOWED=NO 2>&1 | grep -E "error:|warning: .*swift|Test Case|Executed|\*\* |Fatal|crash" 
       - name: Screenshots
         if: always()
         run: xcrun xcresulttool export attachments --path "$RUNNER_TEMP/result.xcresult" --output-path "$RUNNER_TEMP/shots" || true

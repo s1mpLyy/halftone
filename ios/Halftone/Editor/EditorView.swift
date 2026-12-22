@@ -240,7 +240,7 @@ struct FilterMenu: View {
         ForEach(groups, id: \.self) { g in
             Section(g) { ForEach(FilterType.allCases.filter { $0.group == g }) { t in Button(t.label) { model.begin(FilterSession(model, t)) } } }
         }
-        Section { Button("Liquify", systemImage: "water.waves") { model.begin(LiquifySession(model)) } }
+        Section { Button("Liquify", systemImage: "water.waves") { model.begin(LiquifySession(liquify: model)) } }
     }
 }
 

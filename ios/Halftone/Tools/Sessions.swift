@@ -119,7 +119,7 @@ import SwiftUI
     @ObservationIgnored private var timer: Timer?
     @ObservationIgnored private var steps: [LiquifyField] = []
 
-    init?(_ m: EditorModel) {
+    init?(liquify m: EditorModel) {
         if let p = m.doc.paintProblem(.pixels) { m.toast(p); return nil }
         guard let l = m.doc.active, let b = l.bitmap else { return nil }
         layer = l; source = b; field = LiquifyField(imageW: b.w, imageH: b.h); size = Double(max(m.doc.w, m.doc.h)) / 6
