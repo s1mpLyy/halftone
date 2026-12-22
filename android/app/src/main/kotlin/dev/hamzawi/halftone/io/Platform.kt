@@ -1,5 +1,6 @@
 package dev.hamzawi.halftone.io
 
+import androidx.core.graphics.createBitmap
 import android.app.ActivityManager
 import android.content.Context
 import android.graphics.BitmapFactory
@@ -36,7 +37,7 @@ class Limits(context: Context) {
 }
 
 /** The same pixels as a system bitmap, which keeps its own copy of them. */
-fun Bitmap.toPicture(): Picture = Picture.createBitmap(w, h, Picture.Config.ARGB_8888).also { it.copyPixelsFromBuffer(buffer) }
+fun Bitmap.toPicture(): Picture = createBitmap(w, h).also { it.copyPixelsFromBuffer(buffer) }
 
 /** The pixels of a system bitmap, which is recycled. */
 fun Picture.toBitmap(): Bitmap {

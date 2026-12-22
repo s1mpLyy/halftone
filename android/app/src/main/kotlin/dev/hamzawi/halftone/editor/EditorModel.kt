@@ -100,14 +100,15 @@ class EditorModel(private val context: Context, val doc: Doc, val file: File, pr
 
     /** Changes the document in the background, where large pictures take a moment. */
     fun run(f: (Doc) -> Unit) = run(f) {}
-    fun run(f: (Doc) -> Unit, then: () -> Unit) {
+    /** Calls [then] afterwards, with whether it worked. */
+    fun run(f: (Doc) -> Unit, then: (Boolean) -> Unit) {
         if (busy) return
         busy = true
         scope.launch {
             val problem = try { withContext(Dispatchers.Default) { f(doc) }; null } catch (e: Exception) { e } catch (e: OutOfMemoryError) { e }
             busy = false
             problem?.let { toast(explain(it)) }
-            then()
+            then(problem == null)
             rev++
             redraw()
         }
@@ -123,7 +124,7 @@ class EditorModel(private val context: Context, val doc: Doc, val file: File, pr
         val s = session ?: return
         if (busy) return
         fun end(applied: Boolean) { s.close(applied); session = null; rev++; refreshOverlay(); then() }
-        if (apply && s.changes) run({ s.commit() }) { end(true) } else end(false)
+        if (apply && s.changes) run({ s.commit() }, ::end) else end(false)
     }
     fun adjust(t: AdjustType) { if (t == AdjustType.INVERT) { sheet = null; doc.newAdjustmentLayer(t) } else begin { AdjustSession(this, t) } }
     fun edit(l: Layer) {

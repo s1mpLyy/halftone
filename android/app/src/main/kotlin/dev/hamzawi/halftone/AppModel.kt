@@ -1,5 +1,6 @@
 package dev.hamzawi.halftone
 
+import kotlinx.coroutines.delay
 import android.app.Application
 import android.net.Uri
 import androidx.compose.runtime.getValue
@@ -52,7 +53,7 @@ class AppModel(app: Application) : AndroidViewModel(app) {
         loading = true
         scope.launch {
             try {
-                editor?.let { e -> if (e.session != null) e.finish(apply = false); e.save(); e.dispose(); editor = null }
+                editor?.let { e -> while (e.busy) delay(50); if (e.session != null) e.finish(apply = false); e.save(); e.dispose(); editor = null }
                 val r = withContext(Dispatchers.Default) { get() }
                 val m = EditorModel(getApplication(), r.doc, file ?: library.freeFile(r.doc.name), library, limits, scope, isNew = file == null)
                 editor = m
@@ -98,5 +99,5 @@ class AppModel(app: Application) : AndroidViewModel(app) {
             library.reload()
         }
     }
-    override fun onCleared() { saveNow() }
+    override fun onCleared() { editor?.let { e -> scope.launch { e.save(); e.dispose() } } }
 }

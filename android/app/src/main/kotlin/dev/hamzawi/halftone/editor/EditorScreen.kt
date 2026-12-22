@@ -1,5 +1,6 @@
 package dev.hamzawi.halftone.editor
 
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
@@ -18,7 +19,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -86,9 +86,9 @@ fun EditorScreen(m: EditorModel, close: () -> Unit) {
     BoxWithConstraints(Modifier.fillMaxSize().background(Color(0xFF121212))) {
         // in landscape on a phone there's no height to spare, so panels go beside the picture
         val beside = maxHeight < 480.dp && maxWidth > maxHeight && (m.session != null || m.showLayers)
-        var top by remember { mutableStateOf(0) }
-        var bottom by remember { mutableStateOf(0) }
-        var side by remember { mutableStateOf(0) }
+        var top by remember { mutableIntStateOf(0) }
+        var bottom by remember { mutableIntStateOf(0) }
+        var side by remember { mutableIntStateOf(0) }
         val insets = Insets(top = top, right = if (beside) side else 0, bottom = if (beside) 0 else bottom)
         val whole = maxHeight
         val limit = whole * 0.45f

@@ -1,5 +1,7 @@
 package dev.hamzawi.halftone
 
+import kotlinx.coroutines.launch
+import java.io.File
 import android.app.Application
 import dev.hamzawi.halftone.core.Doc
 import dev.hamzawi.halftone.core.PixelMemory
@@ -18,5 +20,8 @@ class HalftoneApp : Application() {
         // before the first document
         PixelMemory.source = SharedPixels
         Doc.vectors = Vectors
+        // what was being worked on when the app was stopped; projects are saved elsewhere
+        val old = File(cacheDir, "layers").listFiles().orEmpty()
+        scope.launch(Dispatchers.IO) { for (f in old) f.deleteRecursively() }
     }
 }

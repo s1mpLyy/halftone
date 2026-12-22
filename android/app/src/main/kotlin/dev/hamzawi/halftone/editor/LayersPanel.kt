@@ -149,12 +149,12 @@ private fun LayerRow(m: EditorModel, l: Layer, depth: Int, @Suppress("unused") r
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (l.isGroup) SymbolButton(R.drawable.ic_right, if (l.expanded) "Close Group" else "Open Group", Modifier.rotate(if (l.expanded) 90f else 0f)) { l.expanded = !l.expanded; m.touch() }
-        if (l.clip) Symbol(R.drawable.ic_clip, "Clipped", Modifier.size(20.dp))
+        if (l.clip) Symbol(R.drawable.ic_clip, Modifier.size(20.dp), "Clipped")
         Thumb(l)
         if (l.mask != null) MaskThumb(l)
         Text(l.name, Modifier.weight(1f).padding(horizontal = 12.dp), maxLines = 2, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodyLarge)
-        if (l.locked) Symbol(R.drawable.ic_lock, "Locked", Modifier.size(18.dp), MaterialTheme.colorScheme.onSurfaceVariant)
-        if (l.hasStyles) Symbol(R.drawable.ic_sparkle, "Has effects", Modifier.size(18.dp), MaterialTheme.colorScheme.onSurfaceVariant)
+        if (l.locked) Symbol(R.drawable.ic_lock, Modifier.size(18.dp), "Locked", MaterialTheme.colorScheme.onSurfaceVariant)
+        if (l.hasStyles) Symbol(R.drawable.ic_sparkle, Modifier.size(18.dp), "Has effects", MaterialTheme.colorScheme.onSurfaceVariant)
         SymbolButton(if (l.visible) R.drawable.ic_visible else R.drawable.ic_hidden, if (l.visible) "Hide ${l.name}" else "Show ${l.name}") { m.doc.set(if (l.visible) "Hide Layer" else "Show Layer", l) { it.copy(visible = !it.visible) } }
         RowMenu(m, l, ::choose, rename)
         // the menu's neighbour, as wide as a finger; screen readers get actions for moving instead

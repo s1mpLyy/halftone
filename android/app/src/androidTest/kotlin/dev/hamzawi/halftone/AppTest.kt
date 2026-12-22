@@ -35,6 +35,9 @@ import kotlin.math.abs
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.job
+import kotlinx.coroutines.runBlocking
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.ExternalResource
@@ -53,6 +56,8 @@ class AppTest {
             File(context.filesDir, "projects").deleteRecursively()
             context.getSharedPreferences("settings", 0).edit().clear().commit()
         }
+        /** The last test's project may still be saving. */
+        override fun after() = runBlocking { for (j in (context.applicationContext as HalftoneApp).scope.coroutineContext.job.children.toList()) j.cancelAndJoin() }
     }
     @get:Rule val rules: RuleChain = RuleChain.outerRule(fresh).around(ui)
 
@@ -196,7 +201,7 @@ class AppTest {
         press("More for Layer 2")
         tap("Rename")
         ui.onNode(hasSetTextAction()).performTextReplacement("Top")
-        ui.onAllNodesWithText("Rename")[1].performClick()
+        tap("Rename")
         ui.runOnIdle { assertEquals("Top", editor.doc.active!!.name) }
         // the same moves that dragging and screen readers make
         ui.runOnIdle { editor.moveRow(0, 2); assertEquals(listOf("Top", "Background", "Vibrance"), editor.doc.layers.map { it.name }) }

@@ -1,5 +1,8 @@
 package dev.hamzawi.halftone.canvas
 
+import androidx.core.graphics.withClip
+import androidx.core.graphics.withTranslation
+import androidx.core.graphics.set
 import android.annotation.SuppressLint
 import android.content.Context
 import android.graphics.BitmapShader
@@ -82,11 +85,12 @@ class CanvasView(context: Context, private val model: EditorModel) : View(contex
     var insets = Insets()
         set(v) { if (field != v) { field = v; if (fitted) fit() else invalidate() } }
 
+    private val place = Matrix()
     private val picturePaint = Paint(Paint.FILTER_BITMAP_FLAG)
     private val checker = Paint().also { p ->
         val s = (8 * density).toInt()
         val b = createBitmap(s * 2, s * 2)
-        for (y in 0 until s * 2) for (x in 0 until s * 2) b.setPixel(x, y, if ((x < s) == (y < s)) Color.rgb(245, 245, 245) else Color.rgb(209, 209, 209))
+        for (y in 0 until s * 2) for (x in 0 until s * 2) b[x, y] = if ((x < s) == (y < s)) Color.rgb(245, 245, 245) else Color.rgb(209, 209, 209)
         p.shader = BitmapShader(b, Shader.TileMode.REPEAT, Shader.TileMode.REPEAT)
     }
     private val shade = Paint().also { it.color = Color.argb(153, 0, 0, 0) }
@@ -179,26 +183,21 @@ class CanvasView(context: Context, private val model: EditorModel) : View(contex
         val w = doc.w * zoom
         val h = doc.h * zoom
         if (size != doc.w to doc.h) return
-        c.save()
-        c.translate(ox, oy)
-        if (turn != 0f) c.rotate(turn, w / 2, h / 2)
-        c.clipRect(0f, 0f, w, h)
-        if (turn == 0f) c.drawRect(0f, 0f, w, h, checker)
-        val s = (TILE shl shown.level) * zoom
-        picturePaint.isFilterBitmap = zoom < 3
-        val m = Matrix()
-        for ((k, t) in shown.map) {
-            val x = (k shr 32).toInt() * s
-            val y = k.toInt() * s
-            m.setScale(s / TILE, s / TILE)
-            m.postTranslate(x, y)
-            // only the pixels inside the tile's own square, without blending into its neighbour
-            c.save()
-            c.clipRect(x, y, x + s, y + s)
-            c.drawBitmap(t.image, m, picturePaint)
-            c.restore()
+        c.withTranslation(ox, oy) {
+            if (turn != 0f) rotate(turn, w / 2, h / 2)
+            clipRect(0f, 0f, w, h)
+            if (turn == 0f) drawRect(0f, 0f, w, h, checker)
+            val s = (TILE shl shown.level) * zoom
+            picturePaint.isFilterBitmap = zoom < 3
+            for ((k, t) in shown.map) {
+                val x = (k shr 32).toInt() * s
+                val y = k.toInt() * s
+                place.setScale(s / TILE, s / TILE)
+                place.postTranslate(x, y)
+                // only the pixels inside the tile's own square, without blending into its neighbour
+                withClip(x, y, x + s, y + s) { drawBitmap(t.image, place, picturePaint) }
+            }
         }
-        c.restore()
         model.session?.overlay?.let { drawOverlay(c, it) }
     }
     private fun drawOverlay(c: Canvas, o: Overlay) {

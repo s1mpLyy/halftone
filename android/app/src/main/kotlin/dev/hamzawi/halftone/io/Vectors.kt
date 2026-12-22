@@ -1,5 +1,6 @@
 package dev.hamzawi.halftone.io
 
+import androidx.core.graphics.createBitmap
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
@@ -19,7 +20,6 @@ import kotlin.math.cos
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.sin
-import android.graphics.Bitmap as Picture
 
 /** Draws text and shapes with Android's graphics. */
 object Vectors : VectorDrawing {
@@ -28,7 +28,7 @@ object Vectors : VectorDrawing {
         val r: RectF
         if (text != null) { r = box(text); pad = text.size } else if (shape != null) { r = RectF().also { path(shape).computeBounds(it, true) }; pad = shape.strokeWidth + 2 } else return PlacedImage(Bitmap(1, 1), 0, 0)
         val a = IntRect.covering(r.left - pad, r.top - pad, r.width() + 2 * pad, r.height() + 2 * pad).intersection(limit) ?: return PlacedImage(Bitmap(1, 1), 0, 0)
-        val p = Picture.createBitmap(a.w, a.h, Picture.Config.ARGB_8888)
+        val p = createBitmap(a.w, a.h)
         val c = Canvas(p)
         c.translate(-a.x.toFloat(), -a.y.toFloat())
         if (text != null) draw(text, c) else if (shape != null) draw(shape, c)
@@ -38,7 +38,7 @@ object Vectors : VectorDrawing {
     private fun color(hex: String): Int = RGB.of(hex).let { Color.rgb(it.r, it.g, it.b) }
 
     private fun paint(t: TextData) = Paint(Paint.ANTI_ALIAS_FLAG or Paint.SUBPIXEL_TEXT_FLAG).also {
-        val style = (if (t.bold) Typeface.BOLD else 0) or (if (t.italic) Typeface.ITALIC else 0)
+        val style = if (t.bold && t.italic) Typeface.BOLD_ITALIC else if (t.bold) Typeface.BOLD else if (t.italic) Typeface.ITALIC else Typeface.NORMAL
         it.typeface = Typeface.create(t.font, style)
         it.textSize = t.size.toFloat()
         it.letterSpacing = (t.letterSpacing / t.size).toFloat()

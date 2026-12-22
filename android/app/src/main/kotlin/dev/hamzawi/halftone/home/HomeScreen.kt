@@ -1,5 +1,6 @@
 package dev.hamzawi.halftone.home
 
+import androidx.compose.ui.platform.LocalWindowInfo
 import android.graphics.BitmapFactory
 import android.text.format.DateUtils
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -43,7 +44,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilterChip
-import androidx.compose.material3.LargeTopAppBar
+import androidx.compose.material3.MediumTopAppBar
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
@@ -115,7 +116,7 @@ fun HomeScreen(app: AppModel) {
 
     Scaffold(
         Modifier.nestedScroll(scroll.nestedScrollConnection),
-        topBar = { LargeTopAppBar({ Text("Halftone") }, scrollBehavior = scroll) },
+        topBar = { MediumTopAppBar({ Text("Halftone") }, scrollBehavior = scroll) },
         floatingActionButton = { if (!empty) ExtendedFloatingActionButton({ Text("New") }, { Symbol(R.drawable.ic_add) }, { adding = true }) },
     ) { pad ->
         if (empty) Welcome(pad, ::openPhoto, ::openFile, { creating = true }) { s -> app.open(s.sample, s.begin) } else Gallery(app, pad)
@@ -173,7 +174,7 @@ private fun Fact(@DrawableRes icon: Int, title: String, text: String) = Row(Modi
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun Starters(start: (Starter) -> Unit) = FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp), maxItemsInEachRow = if (LocalContext.current.resources.configuration.screenWidthDp >= 640) 2 else 1) {
+private fun Starters(start: (Starter) -> Unit) = FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp), maxItemsInEachRow = if (LocalWindowInfo.current.containerDpSize.width >= 640.dp) 2 else 1) {
     for (s in Starter.entries) Card({ start(s) }, Modifier.weight(1f)) {
         Row(Modifier.padding(10.dp), Arrangement.spacedBy(14.dp), Alignment.CenterVertically) {
             val context = LocalContext.current
@@ -215,7 +216,7 @@ private fun Tile(app: AppModel, p: ProjectFile, rename: () -> Unit, delete: () -
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f).padding(start = 8.dp)) {
                 Text(p.name, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text(DateUtils.getRelativeTimeSpanString(p.date, System.currentTimeMillis(), DateUtils.MINUTE_IN_MILLIS).toString(), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+                Text(if (System.currentTimeMillis() - p.date < DateUtils.MINUTE_IN_MILLIS) "Just now" else DateUtils.getRelativeTimeSpanString(p.date, System.currentTimeMillis(), DateUtils.MINUTE_IN_MILLIS).toString(), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
             }
             Box {
                 dev.hamzawi.halftone.SymbolButton(R.drawable.ic_more, "More for ${p.name}") { menu = true }

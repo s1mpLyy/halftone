@@ -251,7 +251,13 @@ class CropSession(m: EditorModel) : Session(m) {
         m.refreshOverlay()
     }
 
-    private val area: IntRect get() { val x = rect.left.roundToInt(); val y = rect.top.roundToInt(); return IntRect(x, y, max(1, rect.right.roundToInt() - x), max(1, rect.bottom.roundToInt() - y)) }
+    /** The frame in whole pixels. Its size is rounded by itself, so that a square stays square wherever it is. */
+    val area: IntRect
+        get() {
+            val w = max(1, rect.width().roundToInt())
+            val h = max(1, rect.height().roundToInt())
+            return IntRect(rect.left.roundToInt().coerceIn(0, max(0, doc.w - w)), rect.top.roundToInt().coerceIn(0, max(0, doc.h - h)), w, h)
+        }
     override val changes get() = angle != 0f || area != doc.bounds
     override fun commit() = doc.crop(area, rotatedBy = angle.toDouble())
     override fun close(applied: Boolean) { m.canvas?.turn = 0f; m.redraw() }

@@ -88,6 +88,13 @@ jobs:
           ./gradlew :app:connectedReleaseAndroidTest -PtestRelease -Pandroid.testInstrumentationRunnerArguments.class=dev.hamzawi.halftone.LargePhotoTest || failed=1
           "$ANDROID_HOME/platform-tools/adb" logcat -d -s halftone-speed:I AndroidRuntime:E lowmemorykiller:I | tee -a "$GITHUB_STEP_SUMMARY"
           exit "${failed:-0}"
+      - name: Use the release build
+        if: success() || failure()
+        working-directory: android
+        run: |
+          ./gradlew :app:assembleRelease
+          mkdir -p app/build/outputs/connected_android_test_additional_output
+          PATH="$ANDROID_HOME/platform-tools:$PATH" python3 scripts/check-release.py app/build/outputs/apk/release/app-release.apk app/build/outputs/connected_android_test_additional_output/release.png
       - name: Lint
         if: success() || failure()
         working-directory: android

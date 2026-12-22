@@ -57,7 +57,6 @@ import dev.hamzawi.halftone.core.curveLut
 import kotlin.math.abs
 import kotlin.math.hypot
 import kotlin.math.max
-import kotlin.math.roundToInt
 import kotlin.math.sqrt
 
 /** The controls of the edit in progress, or the layers. */
@@ -170,7 +169,7 @@ private fun CropPanel(s: CropSession) {
             FilterChip(s.aspect != CropSession.Aspect.FREE, { menu = true }, { Text(s.aspect.label) }, leadingIcon = { Symbol(R.drawable.ic_aspect) })
             DropdownMenu(menu, { menu = false }) { for (a in CropSession.Aspect.entries) DropdownMenuItem({ Text(a.label) }, { menu = false; s.aspect = a }, trailingIcon = { if (a == s.aspect) Symbol(R.drawable.ic_check) }) }
         }
-        Text("${s.rect.width().roundToInt()} × ${s.rect.height().roundToInt()}", Modifier.weight(1f).padding(start = 8.dp), style = MaterialTheme.typography.bodySmall)
+        Text("${s.area.w} × ${s.area.h}", Modifier.weight(1f).padding(start = 8.dp), style = MaterialTheme.typography.bodySmall)
         SymbolButton(R.drawable.ic_rotate_left, "Rotate Left", onClick = s::rotateLeft)
         SymbolButton(R.drawable.ic_flip, "Flip Horizontal", onClick = s::flip)
     }

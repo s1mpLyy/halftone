@@ -1,5 +1,8 @@
 package dev.hamzawi.halftone
 
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.material3.LocalContentColor
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Column
@@ -32,7 +35,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
-import java.util.Locale
 import kotlin.math.round
 import kotlin.math.sqrt
 
@@ -53,13 +55,16 @@ private val dark = darkColorScheme(
 )
 
 @Composable
-fun HalftoneTheme(isDark: Boolean = isSystemInDarkTheme(), content: @Composable () -> Unit) { MaterialTheme(if (isDark) dark else light, content = content) }
+fun HalftoneTheme(isDark: Boolean = isSystemInDarkTheme(), content: @Composable () -> Unit) = MaterialTheme(if (isDark) dark else light) {
+    // for what isn't on a Surface, such as text over the picture
+    CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onSurface, content = content)
+}
 
 @Composable
-fun Symbol(@DrawableRes id: Int, label: String? = null, modifier: Modifier = Modifier, tint: Color = androidx.compose.material3.LocalContentColor.current) { Icon(painterResource(id), label, modifier, tint) }
+fun Symbol(@DrawableRes id: Int, modifier: Modifier = Modifier, label: String? = null, tint: Color = LocalContentColor.current) { Icon(painterResource(id), label, modifier, tint) }
 
 @Composable
-fun SymbolButton(@DrawableRes id: Int, label: String, modifier: Modifier = Modifier, enabled: Boolean = true, onClick: () -> Unit) { IconButton(onClick, modifier, enabled) { Symbol(id, label) } }
+fun SymbolButton(@DrawableRes id: Int, label: String, modifier: Modifier = Modifier, enabled: Boolean = true, onClick: () -> Unit) { IconButton(onClick, modifier, enabled) { Symbol(id, label = label) } }
 
 /** A labelled slider with its value, which can be tapped to type an exact number. */
 @Composable
@@ -76,7 +81,7 @@ fun ValueSlider(
     fun snapped(v: Double) = (round(v / step) * step).coerceIn(range)
     val k = if (percent) 100 else 1
     val digits = (step * k).let { if (it >= 1) 0 else if (it >= 0.1) 1 else if (it >= 0.01) 2 else 3 }
-    val plain = String.format(Locale.getDefault(), "%.${digits}f", value * k).let { if (it.trim('-', '0', '.', ',').isEmpty()) it.removePrefix("-") else it }
+    val plain = String.format(LocalConfiguration.current.locales[0], "%.${digits}f", value * k).let { if (it.trim('-', '0', '.', ',').isEmpty()) it.removePrefix("-") else it }
     val shown = plain + if (percent) "%" else if (unit.isEmpty() || unit == "°") unit else " $unit"
     val span = range.endInclusive - range.start
     val at = ((value - range.start) / span).coerceIn(0.0, 1.0)
