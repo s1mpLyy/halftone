@@ -14,9 +14,10 @@ To run it on your own device, open the Halftone target's **Signing & Capabilitie
 | Folder | Contents |
 |---|---|
 | `HalftoneCore/` | The editing engine as a Swift package: documents, layers, compositing, brushes, selections, transforms, filters, undo, and the `.halftone` and PSD formats |
-| `Halftone/Home` | The project gallery |
+| `Halftone/App` | App start, colours and the tips |
+| `Halftone/Home` | The project gallery, the start screen for new people and the Tool Guide |
 | `Halftone/Canvas` | Drawing, zooming and touch handling |
-| `Halftone/Tools` | One small class per tool, and the edits that have their own controls (crop, transform, text, adjustments, filters, liquify) |
+| `Halftone/Tools` | One small class per tool, and the edits that have their own controls (crop, transform, text, adjustments, filters, liquify). `ToolID.sections` sets the order of the toolbar, the Tool Guide and the Tools menu |
 | `Halftone/Editor` | Toolbar, options, layers panel, menus and sheets |
 | `Halftone/IO` | Importing and exporting images, and subject detection with Apple's Vision framework |
 | `HalftoneUITests/` | Tests that use the app and take screenshots |

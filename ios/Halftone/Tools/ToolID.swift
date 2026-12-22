@@ -1,13 +1,31 @@
 import HalftoneCore
 import SwiftUI
 
+struct ToolSection: Identifiable {
+    let title: String, items: [StripItem]
+    var id: String { title }
+}
+/// One place in the tool strip: an edit of the whole picture or layer, or tools that share a button.
+enum StripItem: Hashable {
+    case adjust, filters, crop, transform, tools([ToolID])
+}
+
 enum ToolID: String, CaseIterable, Identifiable {
     case move, marquee, ellipse, lasso, polygonLasso, wand, objectSelect, spotHeal, heal, clone, brush, pencil, eraser, gradient, bucket, blur, sharpen, smudge, dodge, burn, text, pen, rectShape, ellipseShape, polygonShape, lineShape, eyedropper, hand
     var id: String { rawValue }
 
-    /// Tools that share one place in the toolbar.
-    static let groups: [[ToolID]] = [[.move], [.brush, .pencil], [.eraser], [.spotHeal, .heal, .clone], [.marquee, .ellipse], [.lasso, .polygonLasso], [.wand, .objectSelect], [.text], [.rectShape, .ellipseShape, .polygonShape, .lineShape, .pen],
-                                     [.gradient, .bucket], [.blur, .sharpen, .smudge], [.dodge, .burn], [.eyedropper], [.hand]]
+    /// Everything in the tool strip, what people editing a photo need most first. The tool guide and the Tools menu use the same order.
+    static let sections: [ToolSection] = [
+        ToolSection(title: "Whole Picture", items: [.adjust, .filters, .crop]),
+        ToolSection(title: "Retouch and Text", items: [.tools([.spotHeal, .heal, .clone]), .tools([.text])]),
+        ToolSection(title: "Select and Move", items: [.tools([.objectSelect, .wand]), .tools([.lasso, .polygonLasso]), .tools([.marquee, .ellipse]), .tools([.move]), .transform]),
+        ToolSection(title: "Paint", items: [.tools([.brush, .pencil]), .tools([.eraser]), .tools([.gradient, .bucket])]),
+        ToolSection(title: "Shapes", items: [.tools([.rectShape, .ellipseShape, .polygonShape, .lineShape, .pen])]),
+        ToolSection(title: "Touch Up", items: [.tools([.blur, .sharpen, .smudge]), .tools([.dodge, .burn])]),
+        ToolSection(title: "Look Around", items: [.tools([.eyedropper]), .tools([.hand])]),
+    ]
+    /// Tools that share one place in the strip.
+    static let groups: [[ToolID]] = sections.flatMap(\.items).compactMap { if case .tools(let t) = $0 { t } else { nil } }
     var group: [ToolID] { Self.groups.first { $0.contains(self) }! }
 
     var label: String {

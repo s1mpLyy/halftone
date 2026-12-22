@@ -11,26 +11,24 @@ struct ToolGuide: View {
         var tool: ToolID?
         var id: String { name }
     }
-    private static func tools(_ t: [ToolID]) -> [Entry] { t.map { Entry(name: $0.label, about: $0.about, icon: $0.icon, tool: $0) } }
-    private static let sections: [(String, [Entry])] = [
-        ("Gestures", [
-            Entry(name: "Zoom and Move", about: "Pinch or drag the picture with two fingers", icon: "arrow.up.left.and.arrow.down.right"),
-            Entry(name: "Undo and Redo", about: "Tap with two fingers to undo, with three to redo", icon: "arrow.uturn.backward"),
-            Entry(name: "Compare", about: "Touch and hold the picture while you adjust or filter it", icon: "eye"),
-            Entry(name: "More Tools", about: "Touch and hold a tool with a small triangle", icon: "hand.tap"),
-        ]),
-        ("Whole Picture", [
-            Entry(name: "Adjust", about: "Change light and color, on a layer you can edit later", icon: "slider.horizontal.3"),
-            Entry(name: "Filters", about: "Blur, sharpen, add grain or liquify the active layer", icon: "camera.filters"),
-            Entry(name: "Crop", about: "Trim, straighten and turn the picture", icon: "crop.rotate"),
-            Entry(name: "Transform", about: "Resize, turn or bend the active layer", icon: "skew"),
-            Entry(name: "Layers", about: "Stack, blend, mask and add effects", icon: "square.3.layers.3d"),
-        ]),
-        ("Paint and Retouch", tools([.brush, .pencil, .eraser, .gradient, .bucket, .spotHeal, .heal, .clone, .blur, .sharpen, .smudge, .dodge, .burn])),
-        ("Select and Move", tools([.move, .marquee, .ellipse, .lasso, .polygonLasso, .wand, .objectSelect])),
-        ("Text and Shapes", tools([.text, .rectShape, .ellipseShape, .polygonShape, .lineShape, .pen])),
-        ("Look Around", tools([.eyedropper, .hand])),
+    private static let basics = [
+        Entry(name: "Zoom and Move", about: "Pinch or drag the picture with two fingers", icon: "arrow.up.left.and.arrow.down.right"),
+        Entry(name: "Undo and Redo", about: "Tap with two fingers to undo, with three to redo", icon: "arrow.uturn.backward"),
+        Entry(name: "Compare", about: "Touch and hold the picture while you adjust or filter it", icon: "eye"),
+        Entry(name: "More Tools", about: "Touch and hold a tool with a small triangle", icon: "hand.tap"),
+        Entry(name: "Layers", about: "Stack, blend, mask and add effects", icon: "square.3.layers.3d"),
     ]
+    private static func entries(_ i: StripItem) -> [Entry] {
+        switch i {
+        case .adjust: [Entry(name: "Adjust", about: "Change light and color, on a layer you can edit later", icon: "slider.horizontal.3")]
+        case .filters: [Entry(name: "Filters", about: "Blur, sharpen, add grain or liquify the active layer", icon: "camera.filters")]
+        case .crop: [Entry(name: "Crop", about: "Trim, straighten and turn the picture", icon: "crop.rotate")]
+        case .transform: [Entry(name: "Transform", about: "Resize, turn or bend the active layer", icon: "skew")]
+        case .tools(let t): t.map { Entry(name: $0.label, about: $0.about, icon: $0.icon, tool: $0) }
+        }
+    }
+    /// The basics, then everything in the order of the tool strip.
+    private static let sections: [(String, [Entry])] = [("Basics", basics)] + ToolID.sections.map { ($0.title, $0.items.flatMap(entries)) }
 
     var body: some View {
         NavigationStack {

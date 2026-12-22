@@ -42,8 +42,9 @@ final class EditorTests: XCTestCase {
         let e = find("tool-\(id)")
         XCTAssertTrue(e.waitForExistence(timeout: 5), id)
         for _ in 0..<6 where !e.isHittable {
-            let c = find("colors") // always at the start of the strip
-            c.coordinate(withNormalizedOffset: CGVector(dx: 7, dy: 0.5)).press(forDuration: 0.05, thenDragTo: c.coordinate(withNormalizedOffset: CGVector(dx: 3, dy: 0.5)))
+            let c = find("colors") // always at the end of the strip
+            let later = e.frame.midX > app.frame.midX
+            c.coordinate(withNormalizedOffset: CGVector(dx: later ? -1 : -5, dy: 0.5)).press(forDuration: 0.05, thenDragTo: c.coordinate(withNormalizedOffset: CGVector(dx: later ? -5 : -1, dy: 0.5)))
         }
         e.tap()
     }
@@ -86,6 +87,7 @@ final class EditorTests: XCTestCase {
         app.collectionViews.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Eraser'")).firstMatch.tap()
         XCTAssertTrue(find("toast").waitForExistence(timeout: 5), "the first use of a tool should say what it does")
         shot("49 First Use")
+        XCTAssertTrue(find("tool-eraser").isHittable, "the strip should scroll to a tool picked elsewhere")
     }
 
     /// The same at the largest text size, and turned sideways.
@@ -150,6 +152,10 @@ final class EditorTests: XCTestCase {
         shot("01 Start")
         openSample()
         shot("02 Editor")
+        // what most people need first is in sight, in this order
+        let first = ["Adjust", "Filters", "Crop", "tool-spotHeal", "tool-text"].map { find($0).frame }
+        for (a, b) in zip(first, first.dropFirst()) { XCTAssertTrue(a.maxX <= b.minX || a.maxY <= b.minY) }
+        if UIDevice.current.userInterfaceIdiom == .phone { XCTAssertTrue(first[0].minX >= 0 && first[2].maxX <= find("colors").frame.minX, "Adjust, Filters and Crop should be in sight without scrolling") }
         XCTAssertFalse(app.buttons["Undo"].isEnabled)
         tool("brush")
         at(0.35, 0.4).press(forDuration: 0.15, thenDragTo: at(0.65, 0.45))

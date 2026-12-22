@@ -153,33 +153,47 @@ struct EditorView: View {
 struct ToolStrip: View {
     @Bindable var model: EditorModel
     let axis: Axis
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     private var stack: AnyLayout { axis == .horizontal ? AnyLayout(HStackLayout(spacing: 2)) : AnyLayout(VStackLayout(spacing: 2)) }
 
     var body: some View {
         GlassGroup {
             stack {
-                ColorSwatches(model: model, axis: axis).padding(axis == .horizontal ? .leading : .top, 8)
-                ScrollView(axis == .horizontal ? .horizontal : .vertical) {
-                    stack {
-                        Menu { AdjustmentMenu(model: model) } label: { StripIcon(name: "slider.horizontal.3") }.accessibilityLabel("Adjust")
-                        Menu { FilterMenu(model: model) } label: { StripIcon(name: "camera.filters") }.accessibilityLabel("Filters")
-                        Button { model.begin(CropSession(model)) } label: { StripIcon(name: "crop.rotate") }.accessibilityLabel("Crop")
-                        Button { model.beginTransform() } label: { StripIcon(name: "skew") }.accessibilityLabel("Transform")
-                        Capsule().fill(.quaternary).frame(width: axis == .horizontal ? 1 : 24, height: axis == .horizontal ? 24 : 1).padding(4)
-                        ForEach(ToolID.groups, id: \.[0]) { g in
-                            let shown = g.contains(model.toolID) ? model.toolID : model.groupTool[g[0]] ?? g[0]
-                            ToolButton(tool: shown, group: g, model: model)
+                ScrollViewReader { scroll in
+                    ScrollView(axis == .horizontal ? .horizontal : .vertical) {
+                        stack {
+                            ForEach(ToolID.sections) { s in
+                                if s.id != ToolID.sections[0].id { divider }
+                                ForEach(s.items, id: \.self) { item($0) }
+                            }
                         }
+                        .padding(4)
                     }
-                    .padding(4)
+                    .scrollIndicators(.hidden)
+                    .scrollBounceBehavior(.basedOnSize, axes: axis == .horizontal ? .horizontal : .vertical)
+                    // the tool in hand stays in sight, however it was picked; a photo opens with Adjust in sight instead
+                    .onChange(of: model.toolID) { _, t in withAnimation(reduceMotion ? nil : .snappy) { scroll.scrollTo(StripItem.tools(t.group)) } }
+                    .onAppear { if model.toolID != .move { scroll.scrollTo(StripItem.tools(model.toolID.group)) } }
                 }
-                .scrollIndicators(.hidden)
-                .scrollBounceBehavior(.basedOnSize, axes: axis == .horizontal ? .horizontal : .vertical)
+                // at the end, near the thumb, and always in sight
+                divider
+                ColorSwatches(model: model, axis: axis).padding(axis == .horizontal ? .trailing : .bottom, 8)
             }
             .buttonStyle(.plain)
             .fixedSize(horizontal: axis == .vertical, vertical: axis == .horizontal)
             .clipShape(.rect(cornerRadius: 28))
             .glass(in: .rect(cornerRadius: 28))
+        }
+    }
+
+    private var divider: some View { Capsule().fill(.quaternary).frame(width: axis == .horizontal ? 1 : 24, height: axis == .horizontal ? 24 : 1).padding(4) }
+    @ViewBuilder private func item(_ i: StripItem) -> some View {
+        switch i {
+        case .adjust: Menu { AdjustmentMenu(model: model) } label: { StripIcon(name: "slider.horizontal.3") }.accessibilityLabel("Adjust")
+        case .filters: Menu { FilterMenu(model: model) } label: { StripIcon(name: "camera.filters") }.accessibilityLabel("Filters")
+        case .crop: Button { model.begin(CropSession(model)) } label: { StripIcon(name: "crop.rotate") }.accessibilityLabel("Crop")
+        case .transform: Button { model.beginTransform() } label: { StripIcon(name: "skew") }.accessibilityLabel("Transform")
+        case .tools(let g): ToolButton(tool: g.contains(model.toolID) ? model.toolID : model.groupTool[g[0]] ?? g[0], group: g, model: model)
         }
     }
 }
@@ -461,7 +475,8 @@ struct EditorCommands: Commands {
             }
         }
     }
-    private static let keys: [(ToolID, KeyEquivalent)] = [(.move, "v"), (.marquee, "m"), (.lasso, "l"), (.wand, "w"), (.eyedropper, "i"), (.spotHeal, "j"), (.clone, "s"), (.brush, "b"), (.eraser, "e"), (.gradient, "g"), (.blur, "r"),
+    private static let keys: [(ToolID, KeyEquivalent)] = ToolID.groups.joined().compactMap { t in letters.first { $0.0 == t } }
+    private static let letters: [(ToolID, KeyEquivalent)] = [(.move, "v"), (.marquee, "m"), (.lasso, "l"), (.wand, "w"), (.eyedropper, "i"), (.spotHeal, "j"), (.clone, "s"), (.brush, "b"), (.eraser, "e"), (.gradient, "g"), (.blur, "r"),
                                                               (.dodge, "o"), (.text, "t"), (.pen, "p"), (.rectShape, "u"), (.hand, "h")]
 }
 extension EditorModel {
