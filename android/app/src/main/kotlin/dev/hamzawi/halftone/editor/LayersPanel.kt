@@ -89,8 +89,7 @@ fun LayersPanel(m: EditorModel, limit: Dp) {
             if (page == 0) AddMenu(m)
             SymbolButton(R.drawable.ic_down, "Close") { m.showLayers = false }
         }
-        // the lists follow the document
-        if (page == 0) LayerList(m, m.rev) else HistoryList(m, m.rev)
+        if (page == 0) LayerList(m) else HistoryList(m)
     }
 }
 
@@ -105,20 +104,23 @@ private fun AddMenu(m: EditorModel) = Box {
     }
 }
 
+// Layers and the history change in place, so everything that shows them reads the revision. Compose wouldn't draw it again otherwise.
+
 @Composable
-private fun LayerList(m: EditorModel, rev: Int) {
+private fun LayerList(m: EditorModel) {
+    m.rev
     val rows = m.rows()
     var renaming by remember { mutableStateOf<Layer?>(null) }
     var dragged by remember { mutableStateOf<Int?>(null) }
     var shift by remember { mutableFloatStateOf(0f) }
     LazyColumn(Modifier.fillMaxWidth()) {
-        m.doc.active?.let { l -> item("settings") { Settings(m, l, rev) } }
+        m.doc.active?.let { l -> item("settings") { Settings(m, l) } }
         itemsIndexed(rows, { _, r -> r.first.id }) { i, (l, depth) ->
             val at by rememberUpdatedState(i)
             val count by rememberUpdatedState(rows.size)
             val held = dragged == l.id
             LayerRow(
-                m, l, depth, rev, { renaming = l },
+                m, l, depth, { renaming = l },
                 Modifier.zIndex(if (held) 1f else 0f).offset { IntOffset(0, if (held) shift.roundToInt() else 0) }
                     .background(if (held) MaterialTheme.colorScheme.surfaceContainerHighest else Color.Transparent)
                     .semantics {
@@ -140,9 +142,9 @@ private fun LayerList(m: EditorModel, rev: Int) {
     renaming?.let { l -> TextDialog("Rename Layer", l.name, "Rename", onClose = { renaming = null }) { n -> if (n.isNotBlank()) m.doc.set("Rename Layer", l) { it.copy(name = n) } } }
 }
 
-// Layers change in place, so everything that shows one also takes the revision. Compose would skip it otherwise.
 @Composable
-private fun LayerRow(m: EditorModel, l: Layer, depth: Int, @Suppress("unused") rev: Int, rename: () -> Unit, modifier: Modifier, handle: Modifier) {
+private fun LayerRow(m: EditorModel, l: Layer, depth: Int, rename: () -> Unit, modifier: Modifier, handle: Modifier) {
+    m.rev
     val active = m.doc.activeId == l.id
     fun choose() { m.doc.activeId = l.id; m.doc.editMask = false; m.touch() }
     Row(
@@ -151,20 +153,21 @@ private fun LayerRow(m: EditorModel, l: Layer, depth: Int, @Suppress("unused") r
     ) {
         if (l.isGroup) SymbolButton(R.drawable.ic_right, if (l.expanded) "Close Group" else "Open Group", Modifier.rotate(if (l.expanded) 90f else 0f)) { l.expanded = !l.expanded; m.touch() }
         if (l.clip) Symbol(R.drawable.ic_clip, Modifier.size(20.dp), "Clipped")
-        Thumb(l, rev)
-        if (l.mask != null) MaskThumb(l, rev)
+        Thumb(m, l)
+        if (l.mask != null) MaskThumb(m, l)
         Text(l.name, Modifier.weight(1f).padding(horizontal = 12.dp), maxLines = 2, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodyLarge)
         if (l.locked) Symbol(R.drawable.ic_lock, Modifier.size(18.dp), "Locked", MaterialTheme.colorScheme.onSurfaceVariant)
         if (l.hasStyles) Symbol(R.drawable.ic_sparkle, Modifier.size(18.dp), "Has effects", MaterialTheme.colorScheme.onSurfaceVariant)
         SymbolButton(if (l.visible) R.drawable.ic_visible else R.drawable.ic_hidden, if (l.visible) "Hide ${l.name}" else "Show ${l.name}") { m.doc.set(if (l.visible) "Hide Layer" else "Show Layer", l) { it.copy(visible = !it.visible) } }
-        RowMenu(m, l, rev, ::choose, rename)
+        RowMenu(m, l, ::choose, rename)
         // the menu's neighbour, as wide as a finger; screen readers get actions for moving instead
         Box(handle.size(40.dp, ROW), Alignment.Center) { Symbol(R.drawable.ic_drag, tint = MaterialTheme.colorScheme.onSurfaceVariant) }
     }
 }
 
 @Composable
-private fun RowMenu(m: EditorModel, l: Layer, @Suppress("unused") rev: Int, choose: () -> Unit, rename: () -> Unit) = Box {
+private fun RowMenu(m: EditorModel, l: Layer, choose: () -> Unit, rename: () -> Unit) = Box {
+    m.rev
     var open by remember { mutableStateOf(false) }
     SymbolButton(R.drawable.ic_more, "More for ${l.name}") { choose(); open = true }
     DropdownMenu(open, { open = false }) {
@@ -185,18 +188,20 @@ private fun RowMenu(m: EditorModel, l: Layer, @Suppress("unused") rev: Int, choo
 private val Layer.editable get() = kind == LayerKind.ADJUSTMENT && adjust?.type != AdjustType.INVERT
 
 @Composable
-private fun Thumb(l: Layer, @Suppress("unused") rev: Int) {
+private fun Thumb(m: EditorModel, l: Layer) {
+    m.rev
     val icon = when (l.kind) { LayerKind.GROUP -> R.drawable.ic_folder; LayerKind.ADJUSTMENT -> l.adjust?.type?.icon ?: R.drawable.ic_adjust; LayerKind.TEXT -> R.drawable.ic_text; else -> null }
     Box(Modifier.size(40.dp).clip(MaterialTheme.shapes.small).background(if (icon == null) Color(0xFFD9D9D9) else MaterialTheme.colorScheme.surfaceContainerHighest), Alignment.Center) {
         if (icon != null) Symbol(icon) else {
-            val image = remember(l.id, l.bitmap) { l.bitmap?.let(::small) }
+            val image = remember(l.id, l.bitmap, l.bitmap?.edits) { l.bitmap?.let(::small) }
             if (image != null) Image(image, null, Modifier.fillMaxSize())
         }
     }
 }
 @Composable
-private fun MaskThumb(l: Layer, @Suppress("unused") rev: Int) {
-    val image = remember(l.id, l.mask) { l.mask?.let { m -> small(m.bitmap(dev.hamzawi.halftone.core.RGB.WHITE)) } }
+private fun MaskThumb(m: EditorModel, l: Layer) {
+    m.rev
+    val image = remember(l.id, l.mask, l.mask?.edits) { l.mask?.let { small(it.bitmap(dev.hamzawi.halftone.core.RGB.WHITE)) } }
     Box(Modifier.padding(start = 6.dp).size(32.dp).clip(MaterialTheme.shapes.extraSmall).background(Color.Black).semantics { contentDescription = "Mask" }) { if (image != null) Image(image, null, Modifier.fillMaxSize()) }
 }
 /** Nearest pixels are enough at this size and quick on large layers. */
@@ -207,7 +212,8 @@ private fun small(b: dev.hamzawi.halftone.core.Bitmap): androidx.compose.ui.grap
 
 /** Blend mode, opacity and lock of the active layer. */
 @Composable
-private fun Settings(m: EditorModel, l: Layer, @Suppress("unused") rev: Int) = Column(Modifier.padding(16.dp, 4.dp)) {
+private fun Settings(m: EditorModel, l: Layer) = Column(Modifier.padding(16.dp, 4.dp)) {
+    m.rev
     var modes by remember { mutableStateOf(false) }
     var before by remember(l.id) { mutableStateOf<DocState?>(null) }
     ValueSlider("Opacity", l.opacity, 0.0..1.0, step = 0.01, percent = true, reset = 1.0, onDone = { before?.let { m.doc.commit("Opacity", it) }; before = null }) { v ->
@@ -227,7 +233,8 @@ private fun Settings(m: EditorModel, l: Layer, @Suppress("unused") rev: Int) = C
 }
 
 @Composable
-private fun HistoryList(m: EditorModel, @Suppress("unused") rev: Int) {
+private fun HistoryList(m: EditorModel) {
+    m.rev
     val h = m.doc.history
     LazyColumn(Modifier.fillMaxWidth()) {
         itemsIndexed(listOf("Opened") + h.labels) { i, s ->

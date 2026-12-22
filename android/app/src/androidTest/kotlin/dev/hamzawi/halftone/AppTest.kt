@@ -68,7 +68,7 @@ class AppTest {
     private fun tap(text: String) = ui.onNodeWithText(text).performClick()
     private fun press(label: String) = ui.onNodeWithContentDescription(label).performClick()
     private fun slide(label: String, to: Float) = ui.onNode(hasContentDescription(label) and SemanticsMatcher.keyIsDefined(SemanticsActions.SetProgress)).performSemanticsAction(SemanticsActions.SetProgress) { f -> assertTrue(f(to), label) }
-    private fun ready() = wait("the editor") { app.editor != null && !app.loading && !app.editor!!.busy }
+    private fun ready() = wait("the editor") { app.editor?.let { it.canvas != null && !it.busy } == true && !app.loading }
     private fun openStarter(title: String) { ui.onNodeWithText(title).performScrollTo().performClick(); ready() }
     private fun finishEdit() { press("Done"); wait("the edit to finish") { editor.session == null && !editor.busy } }
 
@@ -210,6 +210,7 @@ class AppTest {
         screenshot("layers")
         press("Hide Vibrance")
         ui.runOnIdle { assertEquals(false, editor.doc.layers[1].visible) }
+        ui.onNodeWithContentDescription("Show Vibrance").assertIsDisplayed()
         press("Add Layer")
         tap("New Layer")
         ui.runOnIdle { assertEquals("Layer 2", editor.doc.active!!.name) }
@@ -227,6 +228,7 @@ class AppTest {
         ui.runOnIdle { assertEquals(LayerKind.GROUP, editor.doc.layers[1].kind); editor.moveRow(3, 2); assertEquals(listOf("Background", "Top"), editor.doc.layers[1].children.map { it.name }.sorted()) }
         slide("Opacity", 0.5f)
         ui.runOnIdle { assertEquals(0.5, editor.doc.active!!.opacity); assertEquals("Opacity", editor.doc.history.undoLabel) }
+        ui.onNodeWithText("50%").assertIsDisplayed()
         tap("History")
         tap("Opened")
         ui.runOnIdle { assertEquals(listOf("Background"), editor.doc.layers.map { it.name }) }

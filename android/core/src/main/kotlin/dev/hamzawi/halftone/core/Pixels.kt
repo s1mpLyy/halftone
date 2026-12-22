@@ -83,8 +83,8 @@ public class Bitmap(w: Int, h: Int) {
     public val h: Int = max(1, h)
     private val bytes: ByteBuffer = PixelMemory.allocate(this.w.toLong() * this.h * 4)
     private val px: IntBuffer = bytes.asIntBuffer()
-    /** Goes up when pixels are written, so that [Mips] notices edits made in place. */
-    @Volatile internal var edits: Int = 0
+    /** Goes up when pixels are written, so that [Mips] and thumbnails notice edits made in place. */
+    @Volatile public var edits: Int = 0
         private set
 
     public constructor(w: Int, h: Int, fill: RGB, alpha: Double = 1.0) : this(w, h) { fill(fill, alpha) }
@@ -164,7 +164,7 @@ public class Mask(w: Int, h: Int, fill: Int = 0) {
     public val w: Int = max(1, w)
     public val h: Int = max(1, h)
     private val px: ByteBuffer = PixelMemory.allocate(this.w.toLong() * this.h)
-    @Volatile internal var edits: Int = 0
+    @Volatile public var edits: Int = 0
         private set
 
     init {
