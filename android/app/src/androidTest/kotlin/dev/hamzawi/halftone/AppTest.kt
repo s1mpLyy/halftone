@@ -225,7 +225,7 @@ class AppTest {
         ui.runOnIdle { editor.doc.activeId = editor.doc.layers[1].id; editor.touch() }
         press("More for Top")
         tap("Group")
-        ui.runOnIdle { assertEquals(LayerKind.GROUP, editor.doc.layers[1].kind); editor.moveRow(3, 2); assertEquals(listOf("Background", "Top"), editor.doc.layers[1].children.map { it.name }.sorted()) }
+        ui.runOnIdle { assertEquals(LayerKind.GROUP, editor.doc.layers[1].kind); editor.moveRow(3, 2); assertEquals(listOf("Background", "Top"), editor.doc.layers[0].children.map { it.name }.sorted()) }
         slide("Opacity", 0.5f)
         ui.runOnIdle { assertEquals(0.5, editor.doc.active!!.opacity); assertEquals("Opacity", editor.doc.history.undoLabel) }
         ui.onNodeWithText("50%").assertIsDisplayed()
