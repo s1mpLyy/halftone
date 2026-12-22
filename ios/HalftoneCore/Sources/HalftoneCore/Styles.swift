@@ -16,10 +16,13 @@ public let builtinPatterns: [PatternData] = [
     makePattern("halftone-dots", "Dots", 12) { x, y in gray(235 - 195 * (3.5 - hypot(Double(x) - 5.5, Double(y) - 5.5)).clamped(0, 1)) },
     makePattern("halftone-grid", "Grid", 16) { x, y in gray(x == 0 || y == 0 ? 40 : 235) },
     makePattern("halftone-linen", "Linen", 32) { x, y in
-        var h = Int32(truncatingIfNeeded: x * 374_761_393 + y * 668_265_263)
-        h = (h ^ Int32(bitPattern: UInt32(bitPattern: h) >> 13)) &* 1_274_126_177
+        let seed: Int = x * 374_761_393 + y * 668_265_263
+        var h = Int32(truncatingIfNeeded: seed)
+        let shifted = Int32(bitPattern: UInt32(bitPattern: h) >> 13)
+        h = (h ^ shifted) &* 1_274_126_177
         h ^= h >> 16
-        let v = Double(200 + Int(h & 255) % 40 - (x & 1 == 1 ? 12 : 0) - (y & 1 == 1 ? 8 : 0))
+        let thread: Int = (x & 1) * 12 + (y & 1) * 8
+        let v = Double(200 + Int(h & 255) % 40 - thread)
         return (v, v - 6, v - 16)
     },
 ]

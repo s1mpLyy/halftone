@@ -68,6 +68,12 @@ extension Doc {
         let nw = max(1, (W * k).rounded(.down)), nh = max(1, (H * k).rounded(.down))
         try transformAll("Straighten", Int(nw), Int(nh), Affine.translate(nw / 2, nh / 2).after(.rotate(deg)).after(.translate(-W / 2, -H / 2)), .rasterize)
     }
+    /// Turns the image around its centre by a small angle, then crops. `r` is the area to keep, in the coordinates of the unturned image.
+    public func crop(_ r: IntRect, rotatedBy deg: Double) throws {
+        if deg == 0 { return try crop(r) }
+        let cx = Double(w) / 2, cy = Double(h) / 2
+        try transformAll("Crop", max(1, r.w), max(1, r.h), Affine.translate(cx - Double(r.x), cy - Double(r.y)).after(.rotate(deg)).after(.translate(-cx, -cy)), .rasterize)
+    }
     public func cropToSelection() throws {
         guard let b = selection?.alphaBounds() else { throw EditError("Make a selection first") }
         try crop(b, label: "Crop to Selection")

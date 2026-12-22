@@ -191,7 +191,8 @@ public func filtered(_ src: Bitmap, _ type: FilterType, _ P: [String: Double], s
                 let by = cyi * s, ex = min(w, bx + s), ey = min(h, by + s), n = (ex - bx) * (ey - by)
                 var t = (0, 0, 0, 0)
                 for y in by..<ey { for x in bx..<ex { let p = src.at(x, y); t.0 += Int(p[0]); t.1 += Int(p[1]); t.2 += Int(p[2]); t.3 += Int(p[3]) } }
-                let v = (UInt8((t.0 + n / 2) / n), UInt8((t.1 + n / 2) / n), UInt8((t.2 + n / 2) / n), UInt8((t.3 + n / 2) / n))
+                func mean(_ s: Int) -> UInt8 { UInt8((s + n / 2) / n) }
+                let v = (mean(t.0), mean(t.1), mean(t.2), mean(t.3))
                 for y in by..<ey { for x in bx..<ex { let p = out.at(x, y); p[0] = v.0; p[1] = v.1; p[2] = v.2; p[3] = v.3 } }
             } }
         }
@@ -237,6 +238,8 @@ public final class LiquifyField {
         w = max(2, Int((Double(imageW) * scale).rounded())); h = max(2, Int((Double(imageH) * scale).rounded()))
         fx = .init(repeating: 0, count: w * h); fy = fx
     }
+    /// A copy that can be applied in the background while this one keeps changing.
+    public func copy() -> LiquifyField { let f = LiquifyField(imageW: w, imageH: h); f.fx = fx; f.fy = fy; return f }
     public var isIdentity: Bool { !fx.contains { $0 != 0 } && !fy.contains { $0 != 0 } }
 
     private func sample(_ f: [Float], _ x0: Double, _ y0: Double) -> Double {

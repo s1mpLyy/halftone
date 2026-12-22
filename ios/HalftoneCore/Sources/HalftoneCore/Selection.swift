@@ -68,9 +68,12 @@ public enum Select {
             for i in (rows.lowerBound * b.w)..<(rows.upperBound * b.w) {
                 let p = b.px + i * 4, a = Int(p[3])
                 if a == 0 { continue }
-                let dr = Double(unmul(p[0], a) - Int(c.r)), dg = Double(unmul(p[1], a) - Int(c.g)), db = Double(unmul(p[2], a) - Int(c.b))
-                let d = ((dr * dr + dg * dg + db * db) / 3).squareRoot()
-                out.px[i] = u8(((f - d) / (f * 0.5)).clamped(0, 1) * Double(a))
+                let dr: Double = Double(unmul(p[0], a) - Int(c.r))
+                let dg: Double = Double(unmul(p[1], a) - Int(c.g))
+                let db: Double = Double(unmul(p[2], a) - Int(c.b))
+                let sum: Double = dr * dr + dg * dg + db * db
+                let d: Double = (sum / 3).squareRoot(), k: Double = (f - d) / (f * 0.5)
+                out.px[i] = u8(k.clamped(0, 1) * Double(a))
             }
         }
         return out

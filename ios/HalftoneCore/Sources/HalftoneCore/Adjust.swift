@@ -269,8 +269,8 @@ public func histogram(_ b: Bitmap) -> [Int] {
     for i in stride(from: 0, to: b.w * b.h, by: step) {
         let p = b.px + i * 4
         if p[3] == 0 { continue }
-        let c = (unmul(p[0], Int(p[3])), unmul(p[1], Int(p[3])), unmul(p[2], Int(p[3])))
-        h[min(255, Int(0.299 * Double(c.0) + 0.587 * Double(c.1) + 0.114 * Double(c.2) + 0.5))] += 1
+        let a = Int(p[3]), c = RGB(UInt8(unmul(p[0], a)), UInt8(unmul(p[1], a)), UInt8(unmul(p[2], a)))
+        h[Int(u8(c.luminance))] += 1
     }
     return h
 }

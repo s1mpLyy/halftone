@@ -73,7 +73,10 @@ func halved(_ s: Bitmap) -> Bitmap {
         for y in rows { for x in 0..<o.w {
             let x0 = x * 2, y0 = y * 2, x1 = min(s.w - 1, x0 + 1), y1 = min(s.h - 1, y0 + 1)
             let a = s.at(x0, y0), b = s.at(x1, y0), c = s.at(x0, y1), d = s.at(x1, y1), p = o.at(x, y)
-            for i in 0..<4 { p[i] = UInt8((Int(a[i]) + Int(b[i]) + Int(c[i]) + Int(d[i]) + 2) / 4) }
+            for i in 0..<4 {
+                let top = Int(a[i]) + Int(b[i]), bottom = Int(c[i]) + Int(d[i])
+                p[i] = UInt8((top + bottom + 2) / 4)
+            }
         } }
     }
     return o
