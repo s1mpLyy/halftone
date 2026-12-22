@@ -11,6 +11,12 @@ final class EditorTests: XCTestCase {
         app.launch()
     }
 
+    /// Failures say what was on the screen, because the test log is often all there is to go on.
+    override func record(_ issue: XCTIssue) {
+        var i = issue
+        if let app { i.compactDescription += " SCREEN " + app.debugDescription.replacingOccurrences(of: "\n", with: " | ") }
+        super.record(i)
+    }
     private func shot(_ name: String) {
         let a = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
         a.name = name; a.lifetime = .keepAlways
@@ -27,7 +33,7 @@ final class EditorTests: XCTestCase {
     private func at(_ x: Double, _ y: Double) -> XCUICoordinate { canvas.coordinate(withNormalizedOffset: CGVector(dx: x, dy: y)) }
     private func openSample(_ id: String = "astronaut") {
         tap("sample-\(id)")
-        XCTAssertTrue(canvas.waitForExistence(timeout: 20))
+        XCTAssertTrue(canvas.waitForExistence(timeout: 20), "the editor should open")
         sleep(1)
     }
     /// The tool strip scrolls sideways on iPhone.

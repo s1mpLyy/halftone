@@ -27,39 +27,52 @@ jobs:
           persist-credentials: false
       - run: swift test --package-path ios/HalftoneCore
 
+  # one after the other, because a job that waits 15 minutes for a free Mac is cancelled
   app:
-    name: App (${{ matrix.device }})
+    name: App
+    needs: engine
     runs-on: macos-26
-    timeout-minutes: 45
-    strategy:
-      fail-fast: false
-      matrix:
-        device: [iPhone, iPad]
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      # the newest simulator of the kind, so this keeps working when the runner image changes
-      - name: Pick a simulator
-        env:
-          DEVICE: ${{ matrix.device }}
+      # the newest simulator of each kind, so this keeps working when the runner image changes
+      - name: Pick the simulators
         run: |
           xcodebuild -version
-          id=$(xcrun simctl list devices available --json | jq -r --arg d "$DEVICE" '[.devices | to_entries | sort_by(.key | capture("iOS-(?<a>[0-9]+)-(?<b>[0-9]+)")? // {a: "0", b: "0"} | [(.a | tonumber), (.b | tonumber)]) | .[].value[] | select(.name | test($d + " (1[0-9]|Pro 11).*")) | select(.name | test("Max|e$") | not)] | last | .udid')
-          xcrun simctl list devices | grep "$id"
-          echo "SIM=$id" >> "$GITHUB_ENV"
-          xcrun simctl boot "$id"
-      - name: Build and test
+          pick() {
+            xcrun simctl list devices available --json | jq -r --arg name "$1" '[.devices | to_entries | sort_by(.key | capture("iOS-(?<a>[0-9]+)-(?<b>[0-9]+)")? // {a: "0", b: "0"} | [(.a | tonumber), (.b | tonumber)]) | .[].value[] | select(.name | test($name))] | last | .udid'
+          }
+          echo "IPHONE=$(pick '^iPhone [0-9]+ Pro$')" >> "$GITHUB_ENV"
+          echo "IPAD=$(pick '^iPad Pro 11')" >> "$GITHUB_ENV"
+      - name: Build
         working-directory: ios
         run: |
           set -o pipefail
-          xcodebuild test -IDEBuildingContinueBuildingAfterErrors=YES -project Halftone.xcodeproj -scheme Halftone -destination "id=$SIM" -resultBundlePath "$RUNNER_TEMP/result.xcresult" CODE_SIGNING_ALLOWED=NO 2>&1 | grep -E "error:|warning: .*swift|Test Case|Executed|\*\* |Fatal|crash" 
-      - name: Screenshots
+          xcrun simctl boot "$IPHONE" &
+          xcodebuild build-for-testing -IDEBuildingContinueBuildingAfterErrors=YES -project Halftone.xcodeproj -scheme Halftone -destination "generic/platform=iOS Simulator" -derivedDataPath "$RUNNER_TEMP/build" ARCHS=arm64 CODE_SIGNING_ALLOWED=NO 2>&1 | grep -E "error:|halftone/ios/.*warning:|\*\* "
+      - name: Test on iPhone
+        working-directory: ios
+        run: |
+          set -o pipefail
+          xcodebuild test-without-building -project Halftone.xcodeproj -scheme Halftone -destination "id=$IPHONE" -derivedDataPath "$RUNNER_TEMP/build" -resultBundlePath "$RUNNER_TEMP/iPhone.xcresult" 2>&1 | grep -E "error:|Test Case|Executed|\*\* "
+          xcrun simctl shutdown "$IPHONE"
+      - name: Test on iPad
+        if: success() || failure()
+        working-directory: ios
+        run: |
+          set -o pipefail
+          xcodebuild test-without-building -project Halftone.xcodeproj -scheme Halftone -destination "id=$IPAD" -derivedDataPath "$RUNNER_TEMP/build" -resultBundlePath "$RUNNER_TEMP/iPad.xcresult" 2>&1 | grep -E "error:|Test Case|Executed|\*\* "
+      - name: Collect screenshots
         if: always()
-        run: xcrun xcresulttool export attachments --path "$RUNNER_TEMP/result.xcresult" --output-path "$RUNNER_TEMP/shots" || true
+        run: |
+          for d in iPhone iPad; do
+            [ -d "$RUNNER_TEMP/$d.xcresult" ] && xcrun xcresulttool export attachments --path "$RUNNER_TEMP/$d.xcresult" --output-path "$RUNNER_TEMP/shots/$d" || true
+          done
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         if: always()
         with:
-          name: screenshots-${{ matrix.device }}
+          name: screenshots
           path: ${{ runner.temp }}/shots
           retention-days: 7
