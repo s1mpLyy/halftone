@@ -363,7 +363,7 @@ final class CanvasView: UIView {
         } else if mode == .moving {
             if fingers.isEmpty {
                 mode = .idle
-                if !cancelled, travelled < 14, (touches.first?.timestamp ?? 0) - began < 0.35, model.session == nil { if fingerCount == 2 { model.undo() } else if fingerCount == 3 { model.redo() } }
+                if !cancelled, travelled < 14, (touches.first?.timestamp ?? 0) - began < 0.35, model.session == nil { GesturesTip().invalidate(reason: .actionPerformed); if fingerCount == 2 { model.undo() } else if fingerCount == 3 { model.redo() } }
             } else { (lastCentre, lastSpread) = spread() }
         }
         if fingers.isEmpty, toolTouch == nil { mode = .idle }

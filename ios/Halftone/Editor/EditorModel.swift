@@ -82,6 +82,7 @@ import SwiftUI
         shapeStrokeWidth = (6 * k).rounded()
         doc.onLayers = { [weak self] in
             guard let self else { return }
+            if self.doc.history.canUndo { GesturesTip.edited.sendDonation() }
             self.rev += 1; self.needsSave = true; self.canvas.refreshOverlay(); self.saveSoon()
         }
         doc.onChange = { [weak self] r in self?.canvas.invalidate(r) }
@@ -100,7 +101,9 @@ import SwiftUI
         tool = makeTool(id, self)
         if id == .clone || id == .heal { settingSource = true }
         canvas.refreshOverlay()
-        if let h = id.hint { toast(h) }
+        let new = AppTips.isFirstUse(of: id)
+        if let h = id.hint { toast(h) } else if new { toast("\(id.label): \(id.about)") }
+        MoreToolsTip.pickedTool.sendDonation()
     }
     /// The open pen path or polygon.
     func closePath(_ closed: Bool = true) {
@@ -120,6 +123,7 @@ import SwiftUI
     func finishSession(apply: Bool) {
         guard let s = session else { return }
         if apply { s.apply() } else { s.cancel() }
+        if apply, s is AdjustSession { LayersTip.adjusted.sendDonation() }
         withAnimation(.snappy) { session = nil }
         rev += 1
         canvas.refreshOverlay()
@@ -241,6 +245,6 @@ import SwiftUI
 struct SendableBox<T>: @unchecked Sendable { let value: T; init(_ v: T) { value = v } }
 
 enum EditorSheet: String, Identifiable {
-    case imageSize, canvasSize, rotate, fill, stroke, modify, colorRange, export, effects
+    case imageSize, canvasSize, rotate, fill, stroke, modify, colorRange, export, effects, guide
     var id: String { rawValue }
 }

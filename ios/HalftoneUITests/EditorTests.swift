@@ -32,7 +32,8 @@ final class EditorTests: XCTestCase {
     private var canvas: XCUIElement { find("canvas") }
     private func at(_ x: Double, _ y: Double) -> XCUICoordinate { canvas.coordinate(withNormalizedOffset: CGVector(dx: x, dy: y)) }
     private func openSample(_ id: String = "astronaut") {
-        tap("sample-\(id)")
+        app.buttons["Add"].firstMatch.tap()
+        app.buttons[id.capitalized].firstMatch.tap()
         XCTAssertTrue(canvas.waitForExistence(timeout: 20), "the editor should open")
         sleep(1)
     }
@@ -53,6 +54,46 @@ final class EditorTests: XCTestCase {
         shot("00 New Canvas")
         app.buttons["Create"].tap()
         XCTAssertTrue(canvas.waitForExistence(timeout: 20), "the editor should open")
+    }
+
+    /// What a new person sees: things to try, the tool guide, and tips that wait until they are useful.
+    func testNewPerson() {
+        app.terminate()
+        app.launchArguments = ["-empty-library", "-tips"]
+        app.launch()
+        for _ in 0..<5 where !(find("open-guide").exists && find("open-guide").isHittable) { app.swipeUp() }
+        shot("40 Good to Know")
+        tap("open-guide")
+        XCTAssertTrue(app.navigationBars["Tool Guide"].waitForExistence(timeout: 5))
+        shot("41 Tool Guide")
+        app.buttons["Close"].firstMatch.tap()
+        for _ in 0..<5 where !(find("try-coffee").exists && find("try-coffee").isHittable) { app.swipeDown() }
+        tap("try-coffee")
+        XCTAssertTrue(find("session").waitForExistence(timeout: 20), "Make Colors Pop should open the photo with the sliders ready")
+        XCTAssertTrue(app.staticTexts["Compare with the Original"].waitForExistence(timeout: 10))
+        shot("42 Make Colors Pop")
+        app.sliders.firstMatch.adjust(toNormalizedSliderPosition: 0.9)
+        app.buttons["Done"].firstMatch.tap()
+        XCTAssertTrue(app.staticTexts["Change It Any Time"].waitForExistence(timeout: 10))
+        shot("43 Layers Tip")
+        app.buttons["More"].firstMatch.tap()
+        app.buttons["Tool Guide"].firstMatch.tap()
+        app.staticTexts["Eraser"].firstMatch.tap()
+        XCTAssertTrue(find("toast").waitForExistence(timeout: 5), "the first use of a tool should say what it does")
+        shot("44 First Use")
+    }
+
+    func testTryRetouchAndTitle() {
+        tap("try-cat")
+        XCTAssertTrue(canvas.waitForExistence(timeout: 20))
+        sleep(2)
+        XCTAssertTrue(app.buttons["Spot Healing"].firstMatch.exists)
+        shot("45 Retouch")
+        app.buttons["Back"].firstMatch.tap()
+        XCTAssertTrue(app.navigationBars["Halftone"].waitForExistence(timeout: 20))
+        shot("46 Gallery with Things to Try")
+        app.buttons["Hide Things to Try"].firstMatch.tap()
+        XCTAssertTrue(find("try-rocket").waitForNonExistence(timeout: 5))
     }
 
     func testRetouchAndReopen() {
@@ -255,7 +296,6 @@ final class EditorTests: XCTestCase {
         app.launch()
         sleep(1)
         shot("30 Large Start")
-        for _ in 0..<5 where !(find("sample-coffee").exists && find("sample-coffee").isHittable) { app.swipeUp() }
         openSample("coffee")
         shot("31 Large Editor")
         tool("brush")

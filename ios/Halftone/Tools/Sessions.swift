@@ -61,7 +61,7 @@ import SwiftUI
     override func apply() { layer.visible = true; doc.commit(isNew ? "Add \(title)" : "Edit \(title)", since: before) }
     override func cancel() { doc.restore(before) }
     // touch and hold shows the picture without it
-    override func began(_ t: TouchPoint) { layer.visible = false; canvas.invalidate(nil) }
+    override func began(_ t: TouchPoint) { CompareTip().invalidate(reason: .actionPerformed); layer.visible = false; canvas.invalidate(nil) }
     override func ended(_ t: TouchPoint) { layer.visible = true; canvas.invalidate(nil) }
     override func cancelled() { layer.visible = true; canvas.invalidate(nil) }
 }
@@ -101,7 +101,7 @@ import SwiftUI
         canvas.invalidate(nil)
     }
     override func cancel() { worker.stopped = true; canvas.live = nil; canvas.invalidate(nil) }
-    override func began(_ t: TouchPoint) { comparing = true; canvas.live = nil; canvas.invalidate(nil) }
+    override func began(_ t: TouchPoint) { CompareTip().invalidate(reason: .actionPerformed); comparing = true; canvas.live = nil; canvas.invalidate(nil) }
     override func ended(_ t: TouchPoint) { comparing = false; show() }
     override func cancelled() { comparing = false; show() }
 }

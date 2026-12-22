@@ -1,5 +1,6 @@
 import HalftoneCore
 import SwiftUI
+import TipKit
 
 /// Puts sliders next to each other, or below each other when the text is very large.
 struct SideBySide<Content: View>: View {
@@ -175,8 +176,10 @@ struct ToolOptions: View {
 struct SessionPanel: View {
     let session: Session
     let model: EditorModel
+    private let compare = CompareTip()
     var body: some View {
-        Group {
+        VStack(spacing: 12) {
+            if session is AdjustSession || session is FilterSession { TipView(compare).tipBackground(.clear) }
             switch session {
             case let s as AdjustSession: AdjustPanel(s: s)
             case let s as FilterSession: FilterPanel(s: s)

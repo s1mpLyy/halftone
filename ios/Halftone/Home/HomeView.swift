@@ -8,6 +8,8 @@ struct HomeView: View {
     @State private var pickingPhoto = false
     @State private var pickingFile = false
     @State private var newCanvas = false
+    @State private var guide = false
+    @AppStorage("hide-starters") private var hideStarters = false
     @State private var photo: PhotosPickerItem?
     @State private var busy = false
     @State private var problem: String?
@@ -19,10 +21,14 @@ struct HomeView: View {
     var body: some View {
         NavigationStack(path: $path) {
             Group {
-                if library.projects.isEmpty { start } else { gallery }
+                if library.projects.isEmpty {
+                    WelcomeView(openPhoto: { pickingPhoto = true }, openFile: { pickingFile = true }, newCanvas: { newCanvas = true }, showGuide: { guide = true }, start: open)
+                } else { gallery }
             }
             .navigationTitle("Halftone")
             .toolbar {
+                ToolbarItem(placement: .topBarTrailing) { Button("Tool Guide", systemImage: "questionmark") { guide = true } }
+                ToolbarGap(placement: .topBarTrailing)
                 ToolbarItem(placement: .primaryAction) {
                     Menu {
                         Button("Open Photo", systemImage: "photo.on.rectangle") { pickingPhoto = true }
@@ -48,6 +54,7 @@ struct HomeView: View {
             switch r { case .success(let u): open(u); case .failure(let e): problem = e.localizedDescription }
         }
         .onOpenURL { open($0) }
+        .sheet(isPresented: $guide) { ToolGuide() }
         .sheet(isPresented: $newCanvas) { NewCanvasView { w, h, fill in create(w, h, fill) } }
         .alert("Something Went Wrong", isPresented: Binding(get: { problem != nil }, set: { if !$0 { problem = nil } })) { Button("OK") {} } message: { Text(problem ?? "") }
         .alert("Rename Project", isPresented: Binding(get: { renaming != nil }, set: { if !$0 { renaming = nil } }), presenting: renaming) { p in
@@ -78,39 +85,17 @@ struct HomeView: View {
                 }
             }
             .padding()
-        }
-    }
-
-    private var start: some View {
-        ScrollView {
-            VStack(spacing: 32) {
-                ContentUnavailableView {
-                    Label("Edit Your First Photo", systemImage: "photo.artframe")
-                } description: {
-                    Text("Layers, masks, retouching and filters. Everything stays on this device.")
-                } actions: {
-                    Button { pickingPhoto = true } label: { Label("Open Photo", systemImage: "photo.on.rectangle").frame(minWidth: 180) }.glassButton(prominent: true).controlSize(.large)
-                    Button { pickingFile = true } label: { Label("Open File", systemImage: "folder").frame(minWidth: 180) }.glassButton().controlSize(.large)
-                    Button { newCanvas = true } label: { Label("New Canvas", systemImage: "square.dashed").frame(minWidth: 180) }.glassButton().controlSize(.large)
-                }
+            if !hideStarters {
                 VStack(alignment: .leading, spacing: 12) {
-                    Text("Or Try a Sample").font(.headline)
-                    LazyVGrid(columns: [GridItem(.adaptive(minimum: 140, maximum: 200), spacing: 12)], spacing: 12) {
-                        ForEach(Sample.all) { s in
-                            Button { open(s) } label: {
-                                Color.clear.aspectRatio(4 / 3, contentMode: .fit)
-                                    .overlay { if let i = s.image { Image(uiImage: i).resizable().scaledToFill().allowsHitTesting(false).accessibilityHidden(true) } }
-                                    .clipShape(.rect(cornerRadius: 16)).contentShape(.rect(cornerRadius: 16))
-                            }
-                            .buttonStyle(.plain)
-                            .accessibilityLabel("Sample photo: \(s.name)").accessibilityIdentifier("sample-\(s.id)")
-                        }
+                    HStack {
+                        Text("Things to Try").font(.title3.bold()).accessibilityAddTraits(.isHeader)
+                        Spacer()
+                        Button("Hide") { withAnimation { hideStarters = true } }.frame(minWidth: 44, minHeight: 44).accessibilityLabel("Hide Things to Try")
                     }
+                    StarterGrid(open: open)
                 }
-                .padding(.horizontal)
+                .padding()
             }
-            .padding(.vertical)
-            .frame(maxWidth: 700).frame(maxWidth: .infinity)
         }
     }
 
@@ -118,14 +103,15 @@ struct HomeView: View {
 
     private func attempt(_ f: () throws -> Void) { do { try f() } catch { problem = error.localizedDescription } }
 
-    private func show(_ d: Doc, url: URL, notes: [String], isNew: Bool) {
+    private func show(_ d: Doc, url: URL, notes: [String], isNew: Bool, then: (@MainActor (EditorModel) -> Void)? = nil) {
         let m = EditorModel(doc: d, url: url, library: library)
         if isNew { m.needsSave = true }
         if !notes.isEmpty { m.notice = notes.joined(separator: "\n") }
         path = [m]
+        if let then { Task { try? await Task.sleep(for: .milliseconds(700)); if path.last === m { then(m) } } } // once the editor has slid in
     }
     /// Loads data in the background and opens it as a new project.
-    private func load(_ get: @escaping () async throws -> (Data?, String)) {
+    private func load(then: (@MainActor (EditorModel) -> Void)? = nil, _ get: @escaping () async throws -> (Data?, String)) {
         busy = true
         Task {
             defer { busy = false }
@@ -133,7 +119,7 @@ struct HomeView: View {
                 let (data, name) = try await get()
                 guard let data else { throw EditError("The photo couldn’t be loaded") }
                 let r = try await Task.detached { Loaded(try ImportedFile.document(data, name: name)) }.value
-                show(r.doc, url: library.freeURL(name), notes: r.notes, isNew: true)
+                show(r.doc, url: library.freeURL(name), notes: r.notes, isNew: true, then: then)
             } catch { problem = error.localizedDescription }
         }
     }
@@ -157,7 +143,9 @@ struct HomeView: View {
             }.value
         }
     }
-    private func open(_ s: Sample) { load { (s.url.flatMap { try? Data(contentsOf: $0) }, s.name) } }
+    private func open(_ s: Sample) { open(s, then: nil) }
+    private func open(_ s: Starter) { open(s.sample, then: s.begin) }
+    private func open(_ s: Sample, then: (@MainActor (EditorModel) -> Void)?) { load(then: then) { (s.url.flatMap { try? Data(contentsOf: $0) }, s.name) } }
     private func create(_ w: Int, _ h: Int, _ fill: RGB?) {
         let d = Doc(w, h, name: "Untitled"), l = Layer(.raster, name: fill == nil ? "Layer 1" : "Background", bitmap: fill.map { Bitmap(w, h, fill: $0) } ?? Bitmap(w, h))
         d.layers = [l]; d.activeId = l.id
@@ -173,7 +161,8 @@ private struct Loaded: @unchecked Sendable {
 
 struct Sample: Identifiable {
     let id, name: String
-    static let all = [Sample(id: "astronaut", name: "Astronaut"), Sample(id: "cat", name: "Cat"), Sample(id: "coffee", name: "Coffee"), Sample(id: "rocket", name: "Rocket")]
+    static let astronaut = Sample(id: "astronaut", name: "Astronaut"), cat = Sample(id: "cat", name: "Cat"), coffee = Sample(id: "coffee", name: "Coffee"), rocket = Sample(id: "rocket", name: "Rocket")
+    static let all = [astronaut, cat, coffee, rocket]
     var url: URL? { Bundle.main.url(forResource: id, withExtension: "jpg") }
     var image: UIImage? { url.flatMap { UIImage(contentsOfFile: $0.path) } }
 }

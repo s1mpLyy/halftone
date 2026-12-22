@@ -91,6 +91,7 @@ struct EditorView: View {
         let low = !wide && height == .compact && model.session == nil
         return (low ? AnyLayout(HStackLayout(alignment: .bottom, spacing: 10)) : AnyLayout(VStackLayout(spacing: 10))) {
             if let s = model.session { SessionPanel(session: s, model: model) } else {
+                if !low { EditorTips() }
                 ToolOptions(model: model)
                 if !wide { ToolStrip(model: model, axis: .horizontal) }
             }
@@ -210,6 +211,7 @@ private struct ToolButton: View {
                 Button { model.select(tool: tool) } label: { StripIcon(name: tool.icon, selected: selected) }
             }
         }
+        .help(tool.about)
         .accessibilityLabel(tool.label)
         .accessibilityIdentifier("tool-\(group[0].rawValue)")
         .accessibilityAddTraits(selected ? .isSelected : [])
@@ -296,6 +298,7 @@ struct MoreMenu: View {
         Menu("Layer", systemImage: "square.3.layers.3d") { LayerItems(model: model) }
         Menu("Select", systemImage: "rectangle.dashed") { SelectItems(model: model) }
         Menu("View", systemImage: "eye") { ViewItems(model: model) }
+        Section { Button("Tool Guide", systemImage: "questionmark.circle") { model.sheet = .guide } }
     }
 }
 
@@ -444,6 +447,7 @@ struct EditorCommands: Commands {
         CommandMenu("Layer") { if let m = open { LayerItems(model: m) } }
         CommandMenu("Select") { if let m = open { SelectItems(model: m) } }
         CommandGroup(before: .toolbar) { if let m = open { ViewItems(model: m) } }
+        CommandGroup(replacing: .help) { Button("Tool Guide") { open?.sheet = .guide }.disabled(open == nil) }
         CommandMenu("Tools") {
             if let m = open {
                 ForEach(Self.keys, id: \.0) { t, k in Button(t.label, systemImage: t.icon) { m.select(tool: t) }.keyboardShortcut(k, modifiers: []) }

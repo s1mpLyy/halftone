@@ -17,9 +17,10 @@ struct EditorSheetView: View {
             case .colorRange: ColorRangeSheet(model: model)
             case .export: ExportSheet(model: model)
             case .effects: EffectsSheet(model: model)
+            case .guide: ToolGuide { model.select(tool: $0) }
             }
         }
-        .presentationDetents(sheet == .effects || sheet == .export ? [.medium, .large] : [.medium])
+        .presentationDetents(sheet == .guide ? [.large] : sheet == .effects || sheet == .export ? [.medium, .large] : [.medium])
         .presentationBackgroundInteraction(sheet == .effects ? .enabled(upThrough: .medium) : .disabled)
         .presentationBackground(.thickMaterial)
         .tint(.brand)

@@ -28,14 +28,45 @@ enum ToolID: String, CaseIterable, Identifiable {
         case .eyedropper: "eyedropper"; case .hand: "hand.draw"
         }
     }
+    /// What it does, for the tool guide, the first use and pointer tooltips. At most 75 characters, starting with a verb.
+    var about: String {
+        switch self {
+        case .move: "Drag to move the active layer or the selected pixels"
+        case .marquee: "Drag to select a rectangle"
+        case .ellipse: "Drag to select a circle or oval"
+        case .lasso: "Draw around an area to select it"
+        case .polygonLasso: "Tap corner by corner to select an area with straight edges"
+        case .wand: "Tap a color to select the area around it"
+        case .objectSelect: "Drag a box around something to select its exact outline"
+        case .spotHeal: "Paint over a blemish to remove it"
+        case .heal: "Copy texture from another spot and blend it in"
+        case .clone: "Copy one part of the picture onto another"
+        case .brush: "Paint with the foreground color"
+        case .pencil: "Draw with hard, pixel-sharp edges"
+        case .eraser: "Rub out parts of the active layer"
+        case .gradient: "Drag to fill with a smooth change of color"
+        case .bucket: "Tap to fill an area with color"
+        case .blur: "Paint to soften details"
+        case .sharpen: "Paint to bring out details"
+        case .smudge: "Drag to smear colors like wet paint"
+        case .dodge: "Paint to lighten"
+        case .burn: "Paint to darken"
+        case .text: "Tap to add text, or tap text to edit it"
+        case .rectShape: "Drag to draw a rectangle, with rounded corners if you like"
+        case .ellipseShape: "Drag to draw a circle or oval"
+        case .polygonShape: "Drag to draw a shape with 3 to 24 sides"
+        case .lineShape: "Drag to draw a straight line"
+        case .pen: "Tap and drag to draw precise lines and curves"
+        case .eyedropper: "Tap to pick up a color from the picture"
+        case .hand: "Drag with one finger to move around the picture"
+        }
+    }
+    /// How to use tools that need more than one step.
     var hint: String? {
         switch self {
         case .clone, .heal: "Turn on Set Source and tap where to copy from, then paint"
         case .polygonLasso: "Tap to add corners. Tap the first one to close the shape."
         case .pen: "Tap for corners, drag for curves. Tap the first point to close the shape."
-        case .objectSelect: "Drag a box around something to select it"
-        case .spotHeal: "Paint over a blemish to remove it"
-        case .text: "Tap to add text, or tap existing text to edit it"
         default: nil
         }
     }
