@@ -1,0 +1,70 @@
+name: iOS
+
+on:
+  pull_request:
+    paths: ['ios/**', '.github/workflows/ios.yml']
+  push:
+    branches: [main]
+    paths: ['ios/**', '.github/workflows/ios.yml']
+  workflow_dispatch:
+
+# Pull requests from forks run this, so the token stays read-only and no secrets are used.
+permissions:
+  contents: read
+
+concurrency:
+  group: ios-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  # everything in one job, because a job that waits 15 minutes for a free Mac is cancelled
+  app:
+    name: iOS app
+    runs-on: macos-26
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Test the engine
+        run: swift test --package-path ios/HalftoneCore
+      # the newest simulator of each kind, so this keeps working when the runner image changes
+      - name: Pick the simulators
+        run: |
+          xcodebuild -version
+          pick() {
+            xcrun simctl list devices available --json | jq -r --arg name "$1" '[.devices | to_entries | sort_by(.key | capture("iOS-(?<a>[0-9]+)-(?<b>[0-9]+)")? // {a: "0", b: "0"} | [(.a | tonumber), (.b | tonumber)]) | .[].value[] | select(.name | test($name))] | last | .udid'
+          }
+          echo "IPHONE=$(pick '^iPhone [0-9]+ Pro$')" >> "$GITHUB_ENV"
+          echo "IPAD=$(pick '^iPad Pro 11')" >> "$GITHUB_ENV"
+      - name: Build
+        if: success() || failure()
+        working-directory: ios
+        run: |
+          set -o pipefail
+          xcrun simctl boot "$IPHONE" &
+          xcodebuild build-for-testing -IDEBuildingContinueBuildingAfterErrors=YES -project Halftone.xcodeproj -scheme Halftone -destination "generic/platform=iOS Simulator" -derivedDataPath "$RUNNER_TEMP/build" ARCHS=arm64 CODE_SIGNING_ALLOWED=NO 2>&1 | grep -E "error:|halftone/ios/.*warning:|\*\* "
+      - name: Test on iPhone
+        working-directory: ios
+        run: |
+          set -o pipefail
+          xcodebuild test-without-building -project Halftone.xcodeproj -scheme Halftone -destination "id=$IPHONE" -derivedDataPath "$RUNNER_TEMP/build" -resultBundlePath "$RUNNER_TEMP/iPhone.xcresult" 2>&1 | grep -E "error:|Test Case|Executed|\*\* "
+          xcrun simctl shutdown "$IPHONE"
+      - name: Test on iPad
+        if: success() || failure()
+        working-directory: ios
+        run: |
+          set -o pipefail
+          xcodebuild test-without-building -project Halftone.xcodeproj -scheme Halftone -destination "id=$IPAD" -derivedDataPath "$RUNNER_TEMP/build" -resultBundlePath "$RUNNER_TEMP/iPad.xcresult" 2>&1 | grep -E "error:|Test Case|Executed|\*\* "
+      - name: Collect screenshots
+        if: always()
+        run: |
+          for d in iPhone iPad; do
+            [ -d "$RUNNER_TEMP/$d.xcresult" ] && xcrun xcresulttool export attachments --path "$RUNNER_TEMP/$d.xcresult" --output-path "$RUNNER_TEMP/shots/$d" || true
+          done
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        if: always()
+        with:
+          name: screenshots
+          path: ${{ runner.temp }}/shots
+          retention-days: 7
