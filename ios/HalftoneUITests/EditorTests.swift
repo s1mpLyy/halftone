@@ -197,4 +197,28 @@ final class EditorTests: XCTestCase {
         sleep(1)
         shot("23 Landscape Layers")
     }
+
+    /// Apple's own checks: contrast, touch target size, missing labels and cut-off text.
+    func testAccessibility() throws {
+        try audit("start")
+        openSample("coffee")
+        try audit("editor")
+        app.buttons["Layers"].firstMatch.tap()
+        sleep(1)
+        try audit("layers")
+        closePanel()
+        tap("Crop")
+        sleep(1)
+        try audit("crop")
+    }
+    private func audit(_ screen: String) throws {
+        continueAfterFailure = true
+        defer { continueAfterFailure = false }
+        try app.performAccessibilityAudit(for: [.contrast, .hitRegion, .sufficientElementDescription, .textClipped, .trait]) { issue in
+            // the picture itself has whatever colours it has
+            if issue.element?.identifier == "canvas" { return true }
+            print("error: audit \(screen): \(issue.compactDescription) \(issue.element?.debugDescription.prefix(300).replacingOccurrences(of: "\n", with: " | ") ?? "")")
+            return false
+        }
+    }
 }
