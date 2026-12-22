@@ -63,7 +63,7 @@ struct ValueSlider: View {
     var percent = false
     /// Spends more of the track on small values, for sizes.
     var curved = false
-    /// Resets to this when the label is double tapped.
+    /// Typing a value also offers to go back to this one.
     var reset: Double?
     var onEditing: (Bool) -> Void = { _ in }
     @State private var typing = false
@@ -71,7 +71,7 @@ struct ValueSlider: View {
 
     private var shown: String {
         let v = percent ? value * 100 : value, s = percent ? step * 100 : step
-        return v.formatted(.number.precision(.fractionLength(s >= 1 ? 0 : s >= 0.1 ? 1 : 2)).grouping(.never)) + (percent ? "%" : unit.isEmpty ? "" : " " + unit)
+        return v.formatted(.number.precision(.fractionLength(s >= 1 ? 0 : s >= 0.1 ? 1 : 2)).grouping(.never)) + (percent ? "%" : unit.isEmpty ? "" : unit == "°" || unit == "%" ? unit : " " + unit)
     }
     private var position: Binding<Double> {
         let lo = range.lowerBound, span = range.upperBound - lo
@@ -83,20 +83,20 @@ struct ValueSlider: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 2) {
-            HStack {
-                Text(label).font(.footnote).foregroundStyle(.secondary)
-                    .onTapGesture(count: 2) { if let reset { onEditing(true); value = reset; onEditing(false) } }
-                Spacer()
-                Button(shown) { typed = shown.filter { "-.,0123456789".contains($0) }; typing = true }
-                    .font(.footnote.monospacedDigit()).buttonStyle(.plain)
-                    .accessibilityHidden(true)
+            // the row is a full-size touch target without taking more room; the slider wins where they overlap
+            Button { typed = shown.filter { "-.,0123456789".contains($0) }; typing = true } label: {
+                HStack { Text(label).lineLimit(label.contains(" ") ? 2 : 1).minimumScaleFactor(0.6); Spacer(minLength: 4); Text(shown).monospacedDigit() }
+                    .font(.footnote).padding(.vertical, 14).contentShape(.rect)
             }
+            .buttonStyle(.plain).padding(.vertical, -14)
+            .accessibilityLabel("Type \(label)")
             Slider(value: position, in: 0...1) { Text(label) } onEditingChanged: { onEditing($0) }
                 .accessibilityValue(shown)
         }
         .alert(label, isPresented: $typing) {
             TextField(label, text: $typed).keyboardType(.numbersAndPunctuation)
             Button("Cancel", role: .cancel) {}
+            if let reset { Button("Reset") { onEditing(true); value = reset; onEditing(false) } }
             Button("OK") {
                 guard let v = Double(typed.replacingOccurrences(of: ",", with: ".")) else { return }
                 onEditing(true); value = snapped(percent ? v / 100 : v); onEditing(false)

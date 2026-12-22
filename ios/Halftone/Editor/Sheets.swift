@@ -21,6 +21,7 @@ struct EditorSheetView: View {
         }
         .presentationDetents(sheet == .effects || sheet == .export ? [.medium, .large] : [.medium])
         .presentationBackgroundInteraction(sheet == .effects ? .enabled(upThrough: .medium) : .disabled)
+        .presentationBackground(.thickMaterial)
         .tint(.brand)
     }
 }

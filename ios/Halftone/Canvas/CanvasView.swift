@@ -42,6 +42,8 @@ final class CanvasView: UIView {
     var turn = 0.0 { didSet { layoutPicture() } }
     /// Space at the bottom covered by controls.
     var bottomInset: CGFloat = 0 { didSet { if oldValue != bottomInset, isFitted { fit(animated: window != nil) } } }
+    /// Space at the bottom covered by a sheet.
+    var sheetInset: CGFloat = 0 { didSet { if oldValue != sheetInset, isFitted { fit(animated: window != nil) } } }
     private var isFitted = true
 
     private static let tileSize = 512
@@ -171,7 +173,7 @@ final class CanvasView: UIView {
 
     private var free: CGRect {
         let i = safeAreaInsets
-        return bounds.inset(by: UIEdgeInsets(top: i.top + 8, left: i.left + model.sideInset + 12, bottom: max(i.bottom, bottomInset) + 12, right: i.right + 12))
+        return bounds.inset(by: UIEdgeInsets(top: i.top + 8, left: i.left + model.sideInset + 12, bottom: max(i.bottom, bottomInset, sheetInset) + 12, right: i.right + 12))
     }
     /// Shows the whole document between the controls.
     func fit(animated: Bool = false) {
@@ -181,6 +183,8 @@ final class CanvasView: UIView {
         place(z, CGPoint(x: f.midX - CGFloat(doc.w) * z / 2, y: f.midY - CGFloat(doc.h) * z / 2), animated: animated)
         isFitted = true
     }
+    /// Fits again after the space for the picture changed, unless the person has zoomed.
+    func refit() { if isFitted { fit(animated: window != nil) } }
     /// One document pixel per screen pixel.
     func actualSize() { zoomTo(1 / max(1, traitCollection.displayScale), at: CGPoint(x: free.midX, y: free.midY), animated: true) }
     func zoomBy(_ k: CGFloat) { zoomTo(zoom * k, at: CGPoint(x: free.midX, y: free.midY), animated: true) }
@@ -364,6 +368,9 @@ final class CanvasView: UIView {
         }
         if fingers.isEmpty, toolTouch == nil { mode = .idle }
     }
+
+    /// The canvas gets every touch that starts on it. Otherwise swiping back or down to close the editor cancels strokes that go right or down.
+    override func gestureRecognizerShouldBegin(_ g: UIGestureRecognizer) -> Bool { g.view === self && super.gestureRecognizerShouldBegin(g) }
 
     @objc private func scrolled(_ g: UIPanGestureRecognizer) {
         let t = g.translation(in: self); g.setTranslation(.zero, in: self)

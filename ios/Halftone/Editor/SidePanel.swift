@@ -4,27 +4,44 @@ import SwiftUI
 /// Layers and history: a column on iPad, a sheet on iPhone.
 struct SidePanel: View {
     @Bindable var model: EditorModel
+    /// Beside the picture. A navigation stack in there would make the outer one drop the editor, so the column has its own header.
+    var column = false
+    @Environment(\.verticalSizeClass) private var height
     @State private var page = 0
     var body: some View {
-        NavigationStack {
-            Group { if page == 0 { LayersList(model: model) } else { HistoryList(model: model) } }
-                .toolbar {
-                    ToolbarItem(placement: .principal) {
-                        Picker("Panel", selection: $page) { Text("Layers").tag(0); Text("History").tag(1) }.pickerStyle(.segmented).frame(width: 190)
-                    }
-                    if page == 0 {
-                        ToolbarItem(placement: .topBarTrailing) {
-                            Menu("Add Layer", systemImage: "plus") {
-                                Button("New Layer", systemImage: "plus.square") { model.doc.newLayer() }
-                                Button("New Group", systemImage: "folder.badge.plus") { model.doc.newGroup() }
-                                Menu("Adjustment", systemImage: "slider.horizontal.3") { AdjustmentMenu(model: model) }
-                            }
-                            .accessibilityIdentifier("add-layer")
-                        }
-                    }
+        if column {
+            VStack(spacing: 0) {
+                HStack(spacing: 8) {
+                    pages
+                    if page == 0 { add.labelStyle(.iconOnly).font(.title3).frame(width: 44, height: 44).contentShape(.rect) }
                 }
-                .navigationBarTitleDisplayMode(.inline)
+                .frame(minHeight: 44).padding(.horizontal, 16).padding(.top, 8)
+                list.scrollContentBackground(.hidden)
+            }
+            .background(Color(white: 0.07), ignoresSafeAreaEdges: .all) // the same as around the picture
+            .overlay(alignment: .leading) { Divider().ignoresSafeArea() }
+        } else {
+            NavigationStack {
+                list
+                    .toolbar {
+                        ToolbarItem(placement: .principal) { pages.frame(width: 190) }
+                        if page == 0 { ToolbarItem(placement: .topBarTrailing) { add } }
+                        // the sheet fills the screen in landscape, without a grabber
+                        if height == .compact { ToolbarItem(placement: .cancellationAction) { Button("Close", systemImage: "xmark") { model.showPanel = false } } }
+                    }
+                    .navigationBarTitleDisplayMode(.inline)
+            }
         }
+    }
+    @ViewBuilder private var list: some View { if page == 0 { LayersList(model: model) } else { HistoryList(model: model) } }
+    private var pages: some View { Picker("Panel", selection: $page) { Text("Layers").tag(0); Text("History").tag(1) }.pickerStyle(.segmented) }
+    private var add: some View {
+        Menu("Add Layer", systemImage: "plus") {
+            Button("New Layer", systemImage: "plus.square") { model.doc.newLayer() }
+            Button("New Group", systemImage: "folder.badge.plus") { model.doc.newGroup() }
+            Menu("Adjustment", systemImage: "slider.horizontal.3") { AdjustmentMenu(model: model) }
+        }
+        .accessibilityIdentifier("add-layer")
     }
 }
 
@@ -118,7 +135,7 @@ private struct LayerRow: View {
         let d = model.doc, active = d.activeId == layer.id
         HStack(spacing: 10) {
             if layer.isGroup {
-                Button { layer.expanded.toggle(); model.rev += 1 } label: { Image(systemName: "chevron.right").rotationEffect(.degrees(layer.expanded ? 90 : 0)).frame(width: 24, height: 36) }
+                Button { layer.expanded.toggle(); model.rev += 1 } label: { Image(systemName: "chevron.right").rotationEffect(.degrees(layer.expanded ? 90 : 0)).frame(width: 30, height: 44).contentShape(.rect) }
                     .buttonStyle(.plain).accessibilityLabel(layer.expanded ? "Close Group" : "Open Group")
             }
             if layer.clip { Image(systemName: "arrow.turn.left.down").font(.caption).foregroundStyle(.secondary).accessibilityLabel("Clipped") }
@@ -133,12 +150,14 @@ private struct LayerRow: View {
                     .onTapGesture { d.activeId = layer.id; d.editMask = true; d.onLayers?() }
                     .accessibilityLabel("Mask").accessibilityAddTraits(.isButton)
             }
-            Text(layer.name).font(.subheadline).lineLimit(1)
-            Spacer(minLength: 0)
+            Button { d.activeId = layer.id; model.canvas.refreshOverlay(); model.rev += 1 } label: {
+                Text(layer.name).font(.subheadline).lineLimit(3).frame(maxWidth: .infinity, minHeight: 44, alignment: .leading).contentShape(.rect)
+            }
+            .buttonStyle(.plain).accessibilityAddTraits(active ? .isSelected : [])
             if layer.locked { Image(systemName: "lock.fill").font(.caption).foregroundStyle(.secondary) }
             if layer.hasStyles { Image(systemName: "sparkles").font(.caption).foregroundStyle(.secondary).accessibilityLabel("Has effects") }
             Button { d.set(layer.visible ? "Hide Layer" : "Show Layer", layer, \.visible, !layer.visible) } label: {
-                Image(systemName: layer.visible ? "eye" : "eye.slash").foregroundStyle(layer.visible ? .primary : .tertiary).frame(width: 36, height: 40).contentShape(.rect)
+                Image(systemName: layer.visible ? "eye" : "eye.slash").font(.system(size: 17)).foregroundStyle(layer.visible ? .primary : .tertiary).frame(width: 44, height: 44).contentShape(.rect)
             }
             .buttonStyle(.plain).accessibilityLabel(layer.visible ? "Hide \(layer.name)" : "Show \(layer.name)")
         }
@@ -189,13 +208,17 @@ private struct LayerSettings: View {
         }), range: 0...1, step: 0.01, percent: true) { editing in
             if editing { before = d.capture() } else if let b = before { before = nil; d.commit("Opacity", since: b) }
         }
-        HStack {
-            Toggle(isOn: Binding(get: { layer.locked }, set: { d.set("Lock Layer", layer, \.locked, $0) })) { Label("Lock", systemImage: "lock") }
-            Toggle(isOn: Binding(get: { layer.lockAlpha }, set: { d.set("Lock Transparency", layer, \.lockAlpha, $0) })) { Label("Transparency", systemImage: "checkerboard.rectangle") }.disabled(layer.kind != .raster)
-            Spacer(minLength: 0)
-            if layer.kind != .adjustment { Button { model.sheet = .effects } label: { Label("Effects", systemImage: "sparkles") } } else if layer.adjust?.type != .invert { Button("Edit") { model.edit(layer) } }
+        ViewThatFits(in: .horizontal) {
+            HStack { buttons(d) }
+            VStack(alignment: .leading) { buttons(d) }
         }
-        .toggleStyle(.button).buttonStyle(.bordered).font(.footnote).labelStyle(.titleOnly)
+        .toggleStyle(.button).buttonStyle(.bordered).font(.footnote).labelStyle(.titleOnly).foregroundStyle(.primary).lineLimit(1).minimumScaleFactor(0.6)
+    }
+    @ViewBuilder private func buttons(_ d: Doc) -> some View {
+        Toggle(isOn: Binding(get: { layer.locked }, set: { d.set("Lock Layer", layer, \.locked, $0) })) { Label("Lock", systemImage: "lock") }
+        Toggle(isOn: Binding(get: { layer.lockAlpha }, set: { d.set("Lock Transparency", layer, \.lockAlpha, $0) })) { Label("Transparency", systemImage: "checkerboard.rectangle") }.disabled(layer.kind != .raster)
+        Spacer(minLength: 0)
+        if layer.kind != .adjustment { Button { model.sheet = .effects } label: { Label("Effects", systemImage: "sparkles") } } else if layer.adjust?.type != .invert { Button("Edit") { model.edit(layer) } }
     }
 }
 

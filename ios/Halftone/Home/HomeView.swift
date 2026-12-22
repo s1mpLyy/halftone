@@ -231,7 +231,7 @@ struct NewCanvasView: View {
                 Section("Presets") {
                     ForEach(Self.presets, id: \.0) { p in
                         Button { w = p.1; h = p.2 } label: {
-                            LabeledContent(p.0) { Text("\(p.1) × \(p.2)".replacingOccurrences(of: ",", with: "")); if w == p.1, h == p.2 { Image(systemName: "checkmark").foregroundStyle(.tint) } }
+                            LabeledContent(p.0) { HStack { Text("\(p.1) × \(p.2)".replacingOccurrences(of: ",", with: "")); if w == p.1, h == p.2 { Image(systemName: "checkmark").foregroundStyle(Color.brand) } } }
                         }
                         .tint(.primary)
                     }

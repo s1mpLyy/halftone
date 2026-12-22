@@ -8,9 +8,34 @@ private struct CanvasHost: UIViewRepresentable {
     func updateUIView(_ v: CanvasView, context: Context) {}
 }
 
+/// Shows the layers panel: a column beside the picture where there's room, a sheet on iPhone.
+/// Not an inspector: in this pushed view it and any nested navigation stack make the outer stack drop the editor right after it opens, on iPhone and iPad.
+private struct PanelPresenter: ViewModifier {
+    @Bindable var model: EditorModel
+    let wide: Bool
+    func body(content: Content) -> some View {
+        if wide {
+            HStack(spacing: 0) {
+                content
+                if model.showPanel { SidePanel(model: model, column: true).frame(width: 320).transition(.move(edge: .trailing)) }
+            }
+            .animation(.snappy, value: model.showPanel)
+        } else {
+            content.sheet(isPresented: $model.showPanel) {
+                SidePanel(model: model)
+                    .presentationDetents([.medium, .large])
+                    .presentationBackgroundInteraction(.enabled(upThrough: .medium))
+                    .presentationContentInteraction(.scrolls)
+                    .presentationBackground(.thickMaterial) // clear glass over a bright photo makes the text hard to read
+            }
+        }
+    }
+}
+
 struct EditorView: View {
     @Bindable var model: EditorModel
     @Environment(\.horizontalSizeClass) private var width
+    @Environment(\.verticalSizeClass) private var height
     @Environment(\.scenePhase) private var phase
     @Environment(\.dismiss) private var dismiss
     @State private var placing = false
@@ -28,13 +53,8 @@ struct EditorView: View {
             .navigationBarBackButtonHidden(true)
             .toolbar { toolbar }
             .toolbarBackground(.hidden, for: .navigationBar)
-            .inspector(isPresented: $model.showPanel) {
-                SidePanel(model: model)
-                    .inspectorColumnWidth(min: 280, ideal: 320, max: 400)
-                    .presentationDetents([.medium, .large])
-                    .presentationBackgroundInteraction(.enabled(upThrough: .medium))
-                    .presentationContentInteraction(.scrolls)
-            }
+            .modifier(PanelPresenter(model: model, wide: wide))
+            .onChange(of: model.showPanel || model.sheet == .effects) { _, on in model.canvas.sheetInset = on && (!wide || model.sheet == .effects) && height == .regular ? model.canvas.bounds.height * 0.53 : 0 }
             .sheet(item: $model.sheet) { EditorSheetView(sheet: $0, model: model) }
             .photosPicker(isPresented: $placing, selection: $placed, matching: .images)
             .onChange(of: placed) { _, item in
@@ -47,13 +67,16 @@ struct EditorView: View {
             .preferredColorScheme(.dark) // like Photos, so the picture isn't judged against a bright frame
             .focusedSceneValue(\.editor, model)
             .onAppear { model.sideInset = wide ? 64 : 0; UIApplication.shared.isIdleTimerDisabled = false }
+            .onChange(of: model.session == nil) { _, tools in model.sideInset = wide && tools ? 64 : 0; model.canvas.refit() } // the tools hide during an edit
             .onChange(of: wide) { model.sideInset = wide ? 64 : 0; model.canvas.fit() }
             .onChange(of: phase) { _, p in if p == .background { model.saveInBackground() } }
             .sensoryFeedback(.selection, trigger: model.toolID)
     }
 
-    @ViewBuilder private var controls: some View {
-        VStack(spacing: 10) {
+    private var controls: some View {
+        // side by side in landscape on iPhone, where height is scarce
+        let low = !wide && height == .compact && model.session == nil
+        return (low ? AnyLayout(HStackLayout(alignment: .bottom, spacing: 10)) : AnyLayout(VStackLayout(spacing: 10))) {
             if let s = model.session { SessionPanel(session: s, model: model) } else {
                 ToolOptions(model: model)
                 if !wide { ToolStrip(model: model, axis: .horizontal) }
@@ -62,7 +85,8 @@ struct EditorView: View {
         .padding(.horizontal, 12)
         .padding(.leading, wide && model.session == nil ? 64 : 0)
         .padding(.bottom, 8)
-        .frame(maxWidth: 760)
+        .frame(maxWidth: low ? .infinity : 760)
+        .dynamicTypeSize(...DynamicTypeSize.accessibility2) // leaves room for the picture
         .onGeometryChange(for: CGFloat.self) { p in p.size.height + p.safeAreaInsets.bottom } action: { model.canvas.bottomInset = $0 + 34 }
     }
 

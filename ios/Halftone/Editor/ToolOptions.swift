@@ -1,6 +1,27 @@
 import HalftoneCore
 import SwiftUI
 
+/// Puts sliders next to each other, or below each other when the text is very large.
+struct SideBySide<Content: View>: View {
+    @Environment(\.dynamicTypeSize) private var size
+    @ViewBuilder let content: Content
+    var body: some View {
+        (size.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .trailing, spacing: 14)) : AnyLayout(HStackLayout(spacing: 14))) { content }
+    }
+}
+
+/// A row with something at each end, or two rows when the text is too large for one.
+struct FitRow<Leading: View, Trailing: View>: View {
+    @ViewBuilder let leading: Leading
+    @ViewBuilder let trailing: Trailing
+    var body: some View {
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 8) { leading; Spacer(minLength: 0); trailing }
+            VStack(alignment: .leading, spacing: 8) { HStack(spacing: 8) { leading }; HStack(spacing: 8) { trailing } }.frame(maxWidth: .infinity, alignment: .leading)
+        }
+    }
+}
+
 /// The card above the tools with the current tool's settings. Tools without settings show nothing.
 struct ToolOptions: View {
     @Bindable var model: EditorModel
@@ -37,7 +58,7 @@ struct ToolOptions: View {
             .accessibilityElement(children: .contain).accessibilityIdentifier("options")
     }
     private var more: some View {
-        Button { expanded.toggle() } label: { Image(systemName: expanded ? "chevron.down" : "slider.horizontal.3").frame(width: 36, height: 36).contentShape(.rect) }
+        Button { expanded.toggle() } label: { Image(systemName: expanded ? "chevron.down" : "slider.horizontal.3").frame(width: 44, height: 44).contentShape(.rect) }
             .buttonStyle(.plain).accessibilityLabel(expanded ? "Fewer Options" : "More Options").accessibilityIdentifier("more-options")
     }
 
@@ -56,7 +77,7 @@ struct ToolOptions: View {
         if id == .clone || id == .heal {
             Toggle(isOn: $model.settingSource) { Label("Set Source", systemImage: "scope").frame(maxWidth: .infinity) }.toggleStyle(.button)
         }
-        HStack(spacing: 14) {
+        SideBySide {
             ValueSlider(label: "Size", value: s.size, range: 1...1000, unit: "px", curved: true)
             if id.hasStrength {
                 ValueSlider(label: "Strength", value: Binding(get: { model.strength(id) }, set: { model.setStrength(id, $0) }), range: 0.01...1, step: 0.01, percent: true)
@@ -71,7 +92,7 @@ struct ToolOptions: View {
             if id == .wand { Toggle("Look at All Layers", isOn: $model.sampleAll).font(.subheadline) }
         }
         if id == .wand {
-            HStack(spacing: 14) {
+            SideBySide {
                 ValueSlider(label: "Tolerance", value: $model.tolerance, range: 0...255)
                 Toggle("Connected", isOn: $model.contiguous).font(.footnote).fixedSize()
             }
@@ -82,9 +103,9 @@ struct ToolOptions: View {
                 ForEach(SelectionMode.allCases, id: \.self) { s in Image(systemName: Self.modeIcon(s)).accessibilityLabel(Self.modeName(s)).tag(s) }
             }
             .pickerStyle(.segmented)
-            Button("Subject") { model.selectSubject() }.buttonStyle(.bordered)
+            Button("Subject") { model.selectSubject() }.buttonStyle(.bordered).fixedSize()
             if model.doc.selection != nil {
-                Menu { SelectItems(model: model) } label: { Image(systemName: "ellipsis").frame(width: 36, height: 36).contentShape(.rect) }.buttonStyle(.plain).accessibilityLabel("Selection Actions")
+                Menu { SelectItems(model: model) } label: { Image(systemName: "ellipsis").frame(width: 44, height: 44).contentShape(.rect) }.buttonStyle(.plain).accessibilityLabel("Selection Actions")
             }
             more
         }
@@ -108,7 +129,7 @@ struct ToolOptions: View {
             pathButtons("Close Shape")
             Button("Finish Open Line") { model.closePath(false) }.font(.subheadline)
         }
-        if id == .lineShape { HStack(spacing: 14) { ValueSlider(label: "Width", value: $model.shapeStrokeWidth, range: 1...200, unit: "px", curved: true); more } } else {
+        if id == .lineShape { SideBySide { ValueSlider(label: "Width", value: $model.shapeStrokeWidth, range: 1...200, unit: "px", curved: true); more } } else {
             HStack(spacing: 12) {
                 Toggle("Fill", isOn: $model.shapeFill).toggleStyle(.button)
                 Toggle("Outline", isOn: $model.shapeStroke).toggleStyle(.button)
@@ -140,7 +161,7 @@ struct ToolOptions: View {
             Toggle("Connected Areas Only", isOn: $model.contiguous).font(.subheadline)
             Toggle("Look at All Layers", isOn: $model.sampleAll).font(.subheadline)
         }
-        HStack(spacing: 14) {
+        SideBySide {
             ValueSlider(label: "Tolerance", value: $model.tolerance, range: 0...255)
             ValueSlider(label: "Opacity", value: $model.fillOpacity, range: 0.01...1, step: 0.01, percent: true)
             more
@@ -206,9 +227,9 @@ private struct AdjustPanel: View {
                 if s.adjust.type == .levels { Histogram(bins: s.bins).frame(height: 48) }
                 Scrolling { ParamSliders(params: s.adjust.type.params) { k in Binding(get: { s.adjust[k] }, set: { s.adjust.values[k] = $0 }) } }
             }
-            HStack {
-                Toggle("Layer Below Only", isOn: $s.clip).toggleStyle(.button).font(.subheadline)
-                Spacer()
+            FitRow {
+                Toggle("Layer Below Only", isOn: $s.clip).toggleStyle(.button).buttonStyle(.bordered).font(.subheadline)
+            } trailing: {
                 Button("Reset") { s.adjust = Adjustment(s.adjust.type) }.font(.subheadline).buttonStyle(.bordered)
             }
         }
@@ -290,7 +311,7 @@ private struct LiquifyPanel: View {
     var body: some View {
         VStack(spacing: 12) {
             Picker("Tool", selection: $s.tool) { ForEach(LiquifyField.Tool.allCases, id: \.self) { Text($0.rawValue.capitalized).tag($0) } }.pickerStyle(.segmented)
-            HStack(spacing: 14) {
+            SideBySide {
                 ValueSlider(label: "Size", value: $s.size, range: 5...2000, unit: "px", curved: true)
                 ValueSlider(label: "Strength", value: $s.strength, range: 0.05...1, step: 0.01, percent: true)
             }
@@ -303,14 +324,13 @@ private struct CropPanel: View {
     var body: some View {
         VStack(spacing: 12) {
             ValueSlider(label: "Straighten", value: $s.angle, range: -45...45, step: 0.1, unit: "°", reset: 0)
-            HStack(spacing: 6) {
+            FitRow {
                 Menu {
                     Picker("Aspect Ratio", selection: $s.aspect) { ForEach(CropSession.Aspect.allCases) { Text($0.rawValue).tag($0) } }
-                } label: { Label(s.aspect.rawValue, systemImage: "aspectratio").font(.subheadline) }
+                } label: { Label(s.aspect.rawValue, systemImage: "aspectratio").font(.subheadline).lineLimit(1) }
                 .buttonStyle(.bordered).accessibilityIdentifier("aspect")
-                Spacer()
-                Text("\(Int(s.rect.width.rounded()).formatted(.number.grouping(.never))) × \(Int(s.rect.height.rounded()).formatted(.number.grouping(.never)))").font(.footnote.monospacedDigit()).foregroundStyle(.secondary).lineLimit(1)
-                Spacer()
+            } trailing: {
+                Text("\(Int(s.rect.width.rounded()).formatted(.number.grouping(.never))) × \(Int(s.rect.height.rounded()).formatted(.number.grouping(.never)))").font(.footnote.monospacedDigit())
                 PanelButton("Rotate Left", "rotate.left") { s.change { try $0.rotate(-90) } }
                 PanelButton("Flip Horizontal", "arrow.left.and.right.righttriangle.left.righttriangle.right") { s.change { try $0.flip(horizontal: true) } }
             }
@@ -333,9 +353,9 @@ private struct TransformPanel: View {
         VStack(spacing: 12) {
             Picker("Mode", selection: $s.mode) { Text("Free").tag(TransformSession.Mode.free); Text("Perspective").tag(TransformSession.Mode.perspective); Text("Warp").tag(TransformSession.Mode.warp) }.pickerStyle(.segmented)
             if s.mode == .free { ValueSlider(label: "Angle", value: $s.angle, range: -180...180, step: 0.5, unit: "°", reset: 0) }
-            HStack {
+            FitRow {
                 if s.mode == .free { Toggle("Keep Proportions", isOn: $s.keepProportions).toggleStyle(.button).font(.subheadline) }
-                Spacer()
+            } trailing: {
                 if s.mode == .free { PanelButton("Rotate Right", "rotate.right") { s.turnQuarter() } }
                 PanelButton("Flip Horizontal", "arrow.left.and.right.righttriangle.left.righttriangle.right") { s.flip(horizontal: true) }
                 PanelButton("Flip Vertical", "arrow.up.and.down.righttriangle.up.righttriangle.down") { s.flip(horizontal: false) }
@@ -361,10 +381,11 @@ private struct TextPanel: View {
                 Toggle(isOn: $s.data.italic) { Image(systemName: "italic") }.toggleStyle(.button).accessibilityLabel("Italic")
                 Spacer(minLength: 0)
                 ColorPicker("Text Color", selection: Binding(get: { Color(RGB(hex: s.data.color)) }, set: { s.data.color = RGB($0).hex }), supportsOpacity: false).labelsHidden()
+                if typing { PanelButton("Hide Keyboard", "keyboard.chevron.compact.down") { typing = false } }
             }
             ValueSlider(label: "Size", value: $s.data.size, range: 4...1200, unit: "px", curved: true)
             if !typing {
-                HStack(spacing: 14) {
+                SideBySide {
                     ValueSlider(label: "Line Height", value: $s.data.lineHeight, range: 0.5...3, step: 0.05)
                     ValueSlider(label: "Spacing", value: $s.data.letterSpacing, range: -20...100, step: 0.5, unit: "px")
                 }
@@ -380,6 +401,5 @@ private struct TextPanel: View {
             }
         }
         .onAppear { if s.data.text.isEmpty { typing = true } }
-        .toolbar { ToolbarItemGroup(placement: .keyboard) { Spacer(); Button("Hide Keyboard", systemImage: "keyboard.chevron.compact.down") { typing = false } } }
     }
 }
