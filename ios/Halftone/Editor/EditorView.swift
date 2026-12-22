@@ -252,7 +252,7 @@ struct MoreMenu: View {
         let _ = model.rev
         Section {
             Button("Place Photo", systemImage: "photo.badge.plus", action: place)
-            Button("Paste", systemImage: "document.on.clipboard") { model.paste() }
+            Button("Paste", systemImage: "doc.on.clipboard") { model.paste() }
         }
         Menu("Edit", systemImage: "scissors") { EditItems(model: model) }
         Menu("Image", systemImage: "photo") { ImageItems(model: model) }
@@ -267,9 +267,9 @@ struct EditItems: View {
     var body: some View {
         Section {
             Button("Cut", systemImage: "scissors") { model.copy(cut: true) }.keyboardShortcut("x")
-            Button("Copy", systemImage: "document.on.document") { model.copy() }.keyboardShortcut("c")
+            Button("Copy", systemImage: "doc.on.doc") { model.copy() }.keyboardShortcut("c")
             Button("Copy Merged", systemImage: "square.on.square") { model.copy(merged: true) }.keyboardShortcut("c", modifiers: [.command, .shift])
-            Button("Paste", systemImage: "document.on.clipboard") { model.paste() }.keyboardShortcut("v")
+            Button("Paste", systemImage: "doc.on.clipboard") { model.paste() }.keyboardShortcut("v")
             Button("Clear", systemImage: "delete.left") { if let p = model.doc.paintProblem() { model.toast(p) } else { model.doc.clearPixels() } }.keyboardShortcut(.delete, modifiers: [])
         }
         Section {
