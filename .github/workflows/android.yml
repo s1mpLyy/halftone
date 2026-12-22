@@ -38,6 +38,8 @@ jobs:
     name: Android app (${{ matrix.api }})
     runs-on: ubuntu-latest
     timeout-minutes: 45
+    env:
+      ANDROID_AVD_HOME: /home/runner/.android/avd # the tools don't agree on a default
     strategy:
       fail-fast: false
       matrix:
@@ -61,6 +63,7 @@ jobs:
           sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
           tools="$ANDROID_HOME/cmdline-tools/latest/bin"
           (yes || true) | "$tools/sdkmanager" --install emulator platform-tools "$IMAGE" > /dev/null
+          mkdir -p "$ANDROID_AVD_HOME"
           echo no | "$tools/avdmanager" create avd -n test -k "$IMAGE" -d pixel_6
           nohup "$ANDROID_HOME/emulator/emulator" -avd test -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -memory 4096 -cores 4 > "$RUNNER_TEMP/emulator.log" 2>&1 &
       - name: Build
@@ -69,8 +72,8 @@ jobs:
       - name: Wait for the emulator
         run: |
           adb="$ANDROID_HOME/platform-tools/adb"
-          timeout 300 "$adb" wait-for-device
-          timeout 300 bash -c "until [ \"\$($adb shell getprop sys.boot_completed | tr -d '\r')\" = 1 ]; do sleep 2; done"
+          timeout 300 "$adb" wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 1; done' || { cat "$RUNNER_TEMP/emulator.log"; exit 1; }
+          "$adb" shell setprop debug.hwui.drawing_enabled 1 # the test images don't draw by default, and there would be no screenshots
           "$adb" shell settings put global window_animation_scale 0
           "$adb" shell settings put global transition_animation_scale 0
           "$adb" shell settings put global animator_duration_scale 0
