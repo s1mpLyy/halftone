@@ -9,3 +9,6 @@ packages/halftone-editor/models/
 .build/
 xcuserdata/
 DerivedData/
+.gradle/
+.kotlin/
+android/**/build/
