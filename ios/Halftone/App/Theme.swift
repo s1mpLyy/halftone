@@ -4,6 +4,8 @@ import SwiftUI
 extension Color {
     /// Halftone orange, a little darker in light mode so it stays readable (in the asset catalog).
     static let brand = Color("AccentColor")
+    /// For sentences people should read. The system's secondary colour is only 3.4:1 on white, and 4.5:1 is the minimum for small text.
+    static let explanation = Color.primary.opacity(0.68)
     init(_ c: RGB) { self.init(.sRGB, red: Double(c.r) / 255, green: Double(c.g) / 255, blue: Double(c.b) / 255) }
 }
 

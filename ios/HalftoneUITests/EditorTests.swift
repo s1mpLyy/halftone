@@ -61,13 +61,15 @@ final class EditorTests: XCTestCase {
         app.terminate()
         app.launchArguments = ["-empty-library", "-tips"]
         app.launch()
+        sleep(1)
+        shot("39 Welcome")
         for _ in 0..<5 where !(find("open-guide").exists && find("open-guide").isHittable) { app.swipeUp() }
         shot("40 Good to Know")
         tap("open-guide")
         XCTAssertTrue(app.navigationBars["Tool Guide"].waitForExistence(timeout: 5))
         shot("41 Tool Guide")
         app.buttons["Close"].firstMatch.tap()
-        for _ in 0..<5 where !(find("try-coffee").exists && find("try-coffee").isHittable) { app.swipeDown() }
+        for _ in 0..<3 { app.swipeDown() } // a card under the bar at the top counts as hittable
         tap("try-coffee")
         XCTAssertTrue(find("session").waitForExistence(timeout: 20), "Make Colors Pop should open the photo with the sliders ready")
         XCTAssertTrue(app.staticTexts["Compare with the Original"].waitForExistence(timeout: 10))
@@ -78,9 +80,38 @@ final class EditorTests: XCTestCase {
         shot("43 Layers Tip")
         app.buttons["More"].firstMatch.tap()
         app.buttons["Tool Guide"].firstMatch.tap()
-        app.staticTexts["Eraser"].firstMatch.tap()
+        app.searchFields.firstMatch.tap()
+        app.searchFields.firstMatch.typeText("eras")
+        shot("44 Search")
+        app.collectionViews.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Eraser'")).firstMatch.tap()
         XCTAssertTrue(find("toast").waitForExistence(timeout: 5), "the first use of a tool should say what it does")
-        shot("44 First Use")
+        shot("49 First Use")
+    }
+
+    /// The same at the largest text size, and turned sideways.
+    func testNewPersonLargeText() {
+        app.terminate()
+        app.launchArguments = ["-empty-library", "-tips", "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]
+        app.launch()
+        for i in 0..<4 { shot("5\(i) Large Welcome"); app.swipeUp() }
+        app.buttons["Tool Guide"].firstMatch.tap()
+        sleep(1)
+        shot("54 Large Tool Guide")
+        app.buttons["Close"].firstMatch.tap()
+        XCUIDevice.shared.orientation = .landscapeLeft
+        defer { XCUIDevice.shared.orientation = .portrait }
+        for _ in 0..<6 { app.swipeDown() }
+        shot("55 Large Landscape Welcome")
+        XCUIDevice.shared.orientation = .portrait
+        app.terminate()
+        app.launch()
+        for _ in 0..<8 where !(find("try-coffee").exists && (150..<600).contains(find("try-coffee").frame.minY)) { app.swipeUp(velocity: .slow) }
+        tap("try-coffee")
+        XCTAssertTrue(app.staticTexts["Compare with the Original"].waitForExistence(timeout: 20))
+        shot("56 Large Compare Tip")
+        app.buttons["Done"].firstMatch.tap()
+        XCTAssertTrue(app.staticTexts["Change It Any Time"].waitForExistence(timeout: 10))
+        shot("57 Large Layers Tip")
     }
 
     func testTryRetouchAndTitle() {
@@ -92,6 +123,25 @@ final class EditorTests: XCTestCase {
         app.buttons["Back"].firstMatch.tap()
         XCTAssertTrue(app.navigationBars["Halftone"].waitForExistence(timeout: 20))
         shot("46 Gallery with Things to Try")
+        for _ in 0..<3 where !find("try-rocket").isHittable { app.swipeUp() }
+        tap("try-rocket")
+        XCTAssertTrue(canvas.waitForExistence(timeout: 20))
+        sleep(2)
+        at(0.5, 0.45).tap()
+        XCTAssertTrue(find("text-input").waitForExistence(timeout: 5), "Add a Title should be ready to type")
+        shot("47 Add a Title")
+        app.buttons["Cancel"].firstMatch.tap()
+        app.buttons["Back"].firstMatch.tap()
+        XCTAssertTrue(app.navigationBars["Halftone"].waitForExistence(timeout: 20))
+        for _ in 0..<3 { app.swipeUp() }
+        tap("try-astronaut")
+        XCTAssertTrue(canvas.waitForExistence(timeout: 20))
+        // the simulator can't find subjects, but it has to say so
+        XCTAssertTrue(find("toast").waitForExistence(timeout: 15) || app.buttons["Undo"].isEnabled)
+        shot("48 Cut Out a Person")
+        app.buttons["Back"].firstMatch.tap()
+        XCTAssertTrue(app.navigationBars["Halftone"].waitForExistence(timeout: 20))
+        for _ in 0..<3 where !app.buttons["Hide Things to Try"].firstMatch.isHittable { app.swipeUp() }
         app.buttons["Hide Things to Try"].firstMatch.tap()
         XCTAssertTrue(find("try-rocket").waitForNonExistence(timeout: 5))
     }
@@ -279,11 +329,17 @@ final class EditorTests: XCTestCase {
     }
 
     func testLandscape() {
-        openSample("coffee")
         XCUIDevice.shared.orientation = .landscapeLeft
         defer { XCUIDevice.shared.orientation = .portrait }
         sleep(2)
+        shot("58 Landscape Welcome")
+        openSample("coffee")
         shot("22 Landscape")
+        tap("Adjust")
+        app.buttons["Vibrance"].tap()
+        sleep(1)
+        shot("59 Landscape Vibrance")
+        app.buttons["Cancel"].firstMatch.tap()
         app.buttons["Layers"].firstMatch.tap()
         sleep(1)
         shot("23 Landscape Layers")

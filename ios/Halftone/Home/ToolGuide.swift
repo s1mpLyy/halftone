@@ -55,7 +55,7 @@ struct ToolGuide: View {
         Label {
             VStack(alignment: .leading, spacing: 2) {
                 Text(e.name).font(.body)
-                Text(e.about).font(.subheadline).foregroundStyle(.secondary)
+                Text(e.about).font(.subheadline).foregroundStyle(Color.explanation)
             }
         } icon: { Image(systemName: e.icon).foregroundStyle(Color.brand).accessibilityHidden(true) }
         .contentShape(.rect)

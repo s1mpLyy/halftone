@@ -177,9 +177,10 @@ struct SessionPanel: View {
     let session: Session
     let model: EditorModel
     private let compare = CompareTip()
+    @Environment(\.verticalSizeClass) private var height
     var body: some View {
         VStack(spacing: 12) {
-            if session is AdjustSession || session is FilterSession { TipView(compare).tipBackground(.clear) }
+            if height == .regular, session is AdjustSession || session is FilterSession { TipView(compare).editorTip(card: false) }
             switch session {
             case let s as AdjustSession: AdjustPanel(s: s)
             case let s as FilterSession: FilterPanel(s: s)

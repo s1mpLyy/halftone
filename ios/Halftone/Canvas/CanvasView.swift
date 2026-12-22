@@ -42,6 +42,8 @@ final class CanvasView: UIView {
     var turn = 0.0 { didSet { layoutPicture() } }
     /// Space at the bottom covered by controls.
     var bottomInset: CGFloat = 0 { didSet { if oldValue != bottomInset, isFitted { fit(animated: window != nil) } } }
+    /// Space on the trailing side covered by controls.
+    var trailingInset: CGFloat = 0 { didSet { if oldValue != trailingInset, isFitted { fit(animated: window != nil) } } }
     /// Space at the bottom covered by a sheet.
     var sheetInset: CGFloat = 0 { didSet { if oldValue != sheetInset, isFitted { fit(animated: window != nil) } } }
     private var isFitted = true
@@ -173,7 +175,7 @@ final class CanvasView: UIView {
 
     private var free: CGRect {
         let i = safeAreaInsets
-        return bounds.inset(by: UIEdgeInsets(top: i.top + 8, left: i.left + model.sideInset + 12, bottom: max(i.bottom, bottomInset, sheetInset) + 12, right: i.right + 12))
+        return bounds.inset(by: UIEdgeInsets(top: i.top + 8, left: i.left + model.sideInset + 12, bottom: max(i.bottom, bottomInset, sheetInset) + 12, right: i.right + trailingInset + 12))
     }
     /// Shows the whole document between the controls.
     func fit(animated: Bool = false) {

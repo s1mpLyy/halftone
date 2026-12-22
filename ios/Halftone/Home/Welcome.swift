@@ -19,28 +19,31 @@ struct Starter: Identifiable {
 struct StarterCard: View {
     let starter: Starter
     let action: () -> Void
+    @Environment(\.dynamicTypeSize) private var size
     var body: some View {
+        let large = size.isAccessibilitySize // the picture goes above the text, which needs the whole width
         Button(action: action) {
-            HStack(spacing: 14) {
+            (large ? AnyLayout(VStackLayout(alignment: .leading, spacing: 10)) : AnyLayout(HStackLayout(spacing: 14))) {
                 Color.clear.frame(width: 76, height: 76)
                     .overlay { if let i = starter.sample.image { Image(uiImage: i).resizable().scaledToFill().allowsHitTesting(false) } }
                     .clipShape(.rect(cornerRadius: 14))
                     .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 3) {
-                    Label(starter.title, systemImage: starter.icon).font(.headline).labelStyle(.titleOnly)
-                    Text(starter.detail).font(.subheadline).foregroundStyle(.secondary).multilineTextAlignment(.leading)
+                    Text(starter.title).font(.headline)
+                    Text(starter.detail).font(.subheadline).foregroundStyle(Color.explanation).multilineTextAlignment(.leading).fixedSize(horizontal: false, vertical: true)
                 }
-                Spacer(minLength: 0)
-                Image(systemName: starter.icon).font(.title3).foregroundStyle(Color.brand).frame(width: 32).accessibilityHidden(true)
+                if !large {
+                    Spacer(minLength: 0)
+                    Image(systemName: starter.icon).font(.title3).foregroundStyle(Color.brand).frame(width: 32).accessibilityHidden(true)
+                }
             }
             .padding(10)
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: large ? .topLeading : .leading)
             .background(Color(.secondarySystemBackground), in: .rect(cornerRadius: 22))
             .contentShape(.rect(cornerRadius: 22))
         }
         .buttonStyle(.plain)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(starter.title).accessibilityHint(starter.detail).accessibilityAddTraits(.isButton)
+        .accessibilityLabel(starter.title).accessibilityHint(starter.detail)
         .accessibilityIdentifier("try-\(starter.id)")
         .hoverEffect(.lift)
     }
@@ -59,6 +62,8 @@ struct StarterGrid: View {
 struct WelcomeView: View {
     let openPhoto: () -> Void, openFile: () -> Void, newCanvas: () -> Void, showGuide: () -> Void
     let start: (Starter) -> Void
+    @Environment(\.colorScheme) private var scheme
+    @ScaledMetric(relativeTo: .title3) private var iconWidth = 30.0
 
     var body: some View {
         ScrollView {
@@ -66,11 +71,11 @@ struct WelcomeView: View {
                 VStack(spacing: 20) {
                     VStack(spacing: 8) {
                         Text("Edit Your First Photo").font(.title.bold()).accessibilityAddTraits(.isHeader)
-                        Text("Retouch, cut out, add text and blend layers. Your original photo is never changed.").foregroundStyle(.secondary)
+                        Text("Retouch, cut out, add text and blend layers. Your original photo is never changed.").foregroundStyle(Color.explanation)
                     }
                     .multilineTextAlignment(.center)
                     VStack(spacing: 12) {
-                        Button(action: openPhoto) { Label("Open Photo", systemImage: "photo.on.rectangle").frame(maxWidth: .infinity) }.glassButton(prominent: true)
+                        Button(action: openPhoto) { Label("Open Photo", systemImage: "photo.on.rectangle").foregroundStyle(scheme == .dark ? .black : .white).frame(maxWidth: .infinity) }.glassButton(prominent: true)
                         ViewThatFits(in: .horizontal) {
                             HStack(spacing: 12) { others }
                             VStack(spacing: 12) { others }
@@ -97,15 +102,15 @@ struct WelcomeView: View {
         }
     }
     @ViewBuilder private var others: some View {
-        Button(action: openFile) { Label("Open File", systemImage: "folder").lineLimit(1).frame(maxWidth: .infinity) }.glassButton()
-        Button(action: newCanvas) { Label("New Canvas", systemImage: "square.dashed").lineLimit(1).frame(maxWidth: .infinity) }.glassButton()
+        Button(action: openFile) { Label("Open File", systemImage: "folder").frame(maxWidth: .infinity) }.glassButton()
+        Button(action: newCanvas) { Label("New Canvas", systemImage: "square.dashed").frame(maxWidth: .infinity) }.glassButton()
     }
     private func fact(_ icon: String, _ title: String, _ text: String) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: 14) {
-            Image(systemName: icon).font(.title3).foregroundStyle(Color.brand).frame(width: 30).accessibilityHidden(true)
+            Image(systemName: icon).font(.title3).foregroundStyle(Color.brand).frame(width: iconWidth).accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 2) {
                 Text(title).font(.headline)
-                Text(text).font(.subheadline).foregroundStyle(.secondary)
+                Text(text).font(.subheadline).foregroundStyle(Color.explanation)
             }
         }
         .accessibilityElement(children: .combine)

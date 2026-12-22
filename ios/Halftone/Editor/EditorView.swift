@@ -89,6 +89,8 @@ struct EditorView: View {
     private var controls: some View {
         // side by side in landscape on iPhone, where height is scarce
         let low = !wide && height == .compact && model.session == nil
+        // and an edit's panel goes beside the picture instead of below it
+        let beside = !wide && height == .compact && model.session != nil
         return (low ? AnyLayout(HStackLayout(alignment: .bottom, spacing: 10)) : AnyLayout(VStackLayout(spacing: 10))) {
             if let s = model.session { SessionPanel(session: s, model: model) } else {
                 if !low { EditorTips() }
@@ -99,9 +101,11 @@ struct EditorView: View {
         .padding(.horizontal, 12)
         .padding(.leading, wide && model.session == nil ? 64 : 0)
         .padding(.bottom, 8)
-        .frame(maxWidth: low ? .infinity : 760)
+        .frame(maxWidth: low ? .infinity : beside ? 380 : 760)
         .dynamicTypeSize(...DynamicTypeSize.accessibility2) // leaves room for the picture
-        .onGeometryChange(for: CGFloat.self) { p in p.size.height + p.safeAreaInsets.bottom } action: { model.canvas.bottomInset = $0 + 34 }
+        .onGeometryChange(for: CGFloat.self) { p in beside ? p.safeAreaInsets.bottom : p.size.height + p.safeAreaInsets.bottom + 34 } action: { model.canvas.bottomInset = $0 }
+        .onChange(of: beside, initial: true) { model.canvas.trailingInset = beside ? 372 : 0 }
+        .frame(maxWidth: .infinity, alignment: beside ? .trailing : .center)
     }
 
     private var messages: some View {
