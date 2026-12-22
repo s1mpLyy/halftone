@@ -30,6 +30,12 @@ scikit-image's sample data (https://github.com/scikit-image/scikit-image, `skima
 | `cat.jpg` | Chelsea the cat, by Stefan van der Walt | CC0 1.0 |
 | `rocket.jpg` | DSCOVR launch on Falcon 9, SpaceX | Public domain (SpaceX) |
 
+## Android app
+
+The Android app includes AndroidX and Jetpack Compose (Copyright The Android Open Source Project), Kotlin and
+kotlinx.coroutines (Copyright JetBrains s.r.o. and contributors), and icons from Material Symbols (Copyright Google
+LLC). All are licensed under the Apache License 2.0, whose full text is at the end of this file.
+
 ## ONNX Runtime WebAssembly
 
 The `ort-wasm-*.wasm` and `.mjs` files come from `onnxruntime-web` (MIT, Copyright (c) Microsoft Corporation).

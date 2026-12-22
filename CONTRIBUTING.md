@@ -97,7 +97,7 @@ The native app in `ios/` has its own [readme](ios/README.md) with a code map and
 
 ### The Android app
 
-The Android version in `android/` has its own [readme](android/README.md). Its engine, `android/core`, is tested against the same results as the iOS engine, so a change to how the web editor renders needs a matching change there too. `.github/workflows/android.yml` tests it on pull requests that touch `android/`.
+The Android version in `android/` has its own [readme](android/README.md). Its engine, `android/core`, is tested against the same results as the iOS engine, so a change to how the web editor renders needs a matching change there too. `.github/workflows/android.yml` tests the engine, and the app on emulators, on pull requests that touch `android/`.
 
 ## How rendering works
 

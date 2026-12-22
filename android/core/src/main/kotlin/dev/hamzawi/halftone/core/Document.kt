@@ -58,6 +58,7 @@ public class Doc(w: Int, h: Int, public var name: String = "Untitled") {
     public var onLayers: (() -> Unit)? = null
 
     internal val styleCache = StyleCache()
+    internal val mips = Mips()
 
     public val bounds: IntRect get() = IntRect(0, 0, w, h)
     public val active: Layer? get() = find(activeId)
@@ -96,6 +97,15 @@ public class Doc(w: Int, h: Int, public var name: String = "Untitled") {
     public fun composite(o: RenderOptions = RenderOptions()): Bitmap = Bitmap(w, h).also { render(it, bounds, o) }
     /** Renders [region] into a document-sized bitmap, leaving the rest of it alone. */
     public fun render(out: Bitmap, region: IntRect, o: RenderOptions = RenderOptions()) { Renderer(this, o).render(layers, out, region) }
+    /** The document's size after halving it [level] times. */
+    public fun reducedBounds(level: Int): IntRect { val up = (1 shl level) - 1; return IntRect(0, 0, w + up shr level, h + up shr level) }
+    /**
+     * Fills [out] with the part of the document at (x, y), after halving everything [level] times. The screen is drawn this way:
+     * a 24-megapixel photo that fills a phone's screen takes a sixteenth of the work and no picture of its full size.
+     */
+    public fun renderReduced(out: Bitmap, x: Int, y: Int, level: Int, o: RenderOptions = RenderOptions()) {
+        Renderer(this, o, level).render(layers, out, IntRect(x, y, out.w, out.h), x, y)
+    }
     /** One layer without its mask, styles, opacity or blend mode, document-sized. */
     public fun renderAlone(l: Layer): Bitmap {
         val out = Bitmap(w, h)

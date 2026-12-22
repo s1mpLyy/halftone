@@ -29,6 +29,38 @@ class EngineTest {
     private fun open(b: ByteArray) = Project.decode(ByteArrayInputStream(b), RawCodec)
     private fun BufferStroke.line() { for (i in 0..10) add(StrokePoint(30.0 + i * 5, 40.0)) }
 
+    /** The screen is drawn from halved layers. That must look like the whole picture made smaller, also right after an edit in place. */
+    @Test fun reducedDrawingMatches() {
+        val d = Doc(403, 301, "Test")
+        val a = Bitmap(d.w, d.h)
+        for (y in 0 until d.h) for (x in 0 until d.w) a[x, y] = rgba(x * 255 / d.w, y * 255 / d.h, (x + y) * 255 / (d.w + d.h), 255)
+        val spot = Layer(LayerKind.RASTER, "Dot", Bitmap(130, 90, RGB(200, 40, 60), 0.8), -11, 57)
+        spot.styles = LayerStyles(dropShadow = LayerStyles.Shadow(enabled = true))
+        spot.blend = BlendMode.MULTIPLY
+        d.layers = listOf(Layer(LayerKind.RASTER, "Background", a), spot)
+        d.activeId = spot.id
+        d.select(rect(d, IntRect(33, 40, 201, 180)), "Select")
+        d.newAdjustmentLayer(AdjustType.LEVELS)
+        d.active!!.adjust = Adjustment(AdjustType.LEVELS, "gamma" to 1.6)
+        fun check(level: Int, what: String) {
+            var full = d.composite()
+            repeat(level) { full = halved(full) }
+            val b = d.reducedBounds(level)
+            assertEquals(full.w to full.h, b.w to b.h)
+            val out = Bitmap(b.w, b.h)
+            // in two parts, like tiles
+            for (x in listOf(0, 40)) { val part = Bitmap(if (x == 0) 40 else b.w - 40, b.h); d.renderReduced(part, x, 0, level); out.paste(part, x, 0) }
+            val off = difference(full, out)
+            assertTrue(off.mean < 1.0, "$what at level $level: ${off.mean}") // hard edges between pixels differ a little
+        }
+        for (level in 0..2) check(level, "layers")
+        d.activeId = d.layers[0].id
+        d.fill(RGB(10, 200, 90), 0.5)
+        check(2, "after a fill")
+        d.history.undo()
+        check(2, "after undo")
+    }
+
     /** Every command must be undone and redone exactly. */
     @Test fun commandsUndoExactly() {
         fun transform(change: TransformSession.() -> Unit): (Doc) -> Unit = { TransformSession(it).apply(change).commit() }

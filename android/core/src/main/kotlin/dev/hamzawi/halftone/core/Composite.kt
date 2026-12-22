@@ -44,12 +44,17 @@ private class Surface(val r: IntRect, val px: IntArray) {
     }
 }
 
-/** Draws a list of layers. */
-internal class Renderer(private val doc: Doc, private val o: RenderOptions) {
+/**
+ * Draws a list of layers. With a [level] above 0 everything is drawn from images halved that many times, so areas, layer
+ * positions and tiles are in pixels of that smaller picture.
+ */
+internal class Renderer(private val doc: Doc, private val o: RenderOptions, private val level: Int = 0) {
     private val cache = doc.styleCache
+    private val mips = doc.mips
 
-    fun render(list: List<Layer>, out: Bitmap, area: IntRect) {
-        val region = area.intersection(doc.bounds) ?: return
+    /** Draws [area]; the corner of [out] is at (ox, oy). */
+    fun render(list: List<Layer>, out: Bitmap, area: IntRect, ox: Int = 0, oy: Int = 0) {
+        val region = area.intersection(doc.reducedBounds(level)) ?: return
         prepareStyles(list)
         val nx = (region.w + TILE - 1) / TILE
         val ny = (region.h + TILE - 1) / TILE
@@ -58,7 +63,7 @@ internal class Renderer(private val doc: Doc, private val o: RenderOptions) {
             val y = region.y + i / nx * TILE
             val s = Surface.surface(IntRect(x, y, min(TILE, region.maxX - x), min(TILE, region.maxY - y)))
             composite(list, s)
-            for (yy in y until s.r.maxY) out.write(x, yy, s.r.w, s.px, s.at(x, yy))
+            for (yy in y until s.r.maxY) out.write(x - ox, yy - oy, s.r.w, s.px, s.at(x, yy))
             s.recycle()
         }
     }
@@ -112,9 +117,9 @@ internal class Renderer(private val doc: Doc, private val o: RenderOptions) {
         var out = s
         if (styled != null) {
             out = Surface.surface(r)
-            styled.under?.let { place(it, out) }
+            styled.under?.let { place(reduced(it.bitmap, it.x, it.y), out) }
             blend(s, out, BlendMode.NORMAL, 1.0, false)
-            styled.over?.let { place(it, out) }
+            styled.over?.let { place(reduced(it.bitmap, it.x, it.y), out) }
             s.recycle()
         }
         applyMask(l, out)
@@ -124,9 +129,10 @@ internal class Renderer(private val doc: Doc, private val o: RenderOptions) {
     /** Draws a layer's pixels and any live stroke. Returns false if the tile stays empty. */
     private fun content(l: Layer, s: Surface): Boolean {
         val live = o.live?.takeIf { it.layerId == l.id && it.target == Doc.Target.PIXELS }
-        val b = live?.replace ?: l.bitmap
-        val ox = if (live?.replace != null) live.replaceX else l.x
-        val oy = if (live?.replace != null) live.replaceY else l.y
+        val shown = live?.replace?.let { reduced(it, live.replaceX, live.replaceY) } ?: l.bitmap?.let { reduced(it, l.x, l.y) }
+        val b = shown?.bitmap
+        val ox = shown?.x ?: 0
+        val oy = shown?.y ?: 0
         val r = s.r
         var any = false
         val i = b?.let { IntRect(ox, oy, it.w, it.h).intersection(r) }
@@ -139,13 +145,24 @@ internal class Renderer(private val doc: Doc, private val o: RenderOptions) {
             val st = IntArray(r.w)
             val clip = live.clip?.let { ByteArray(r.w) }
             for (y in r.y until r.maxY) {
-                stroke.read(r.x, y, r.w, st)
-                if (clip != null) live.clip!!.read(r.x, y, r.w, clip)
+                readSparse(stroke, r.x, y, st)
+                if (clip != null) readSparse(live.clip!!, r.x, y, clip)
                 strokeRow(st, s.px, s.at(r.x, y), r.w, live.op, live.alpha, clip)
             }
             any = true
         }
         return any
+    }
+
+    private fun reduced(b: Bitmap, x: Int, y: Int) = if (level == 0) PlacedImage(b, x, y) else mips.of(b, x, y, level)
+    /** Every 2^level-th pixel of a row: enough for a stroke that is still being drawn, and nothing has to be halved for it. */
+    private fun readSparse(b: Bitmap, x: Int, y: Int, into: IntArray) {
+        if (level == 0) return b.read(x, y, into.size, into)
+        for (i in into.indices) into[i] = b[x + i shl level, y shl level]
+    }
+    private fun readSparse(m: Mask, x: Int, y: Int, into: ByteArray) {
+        if (level == 0) return m.read(x, y, into.size, into)
+        for (i in into.indices) into[i] = m[x + i shl level, y shl level].toByte()
     }
 
     private fun applyMask(l: Layer, s: Surface) {
@@ -162,11 +179,12 @@ internal class Renderer(private val doc: Doc, private val o: RenderOptions) {
         val row = ByteArray(r.w)
         val st = if (live != null) IntArray(r.w) else null
         val clip = live?.clip?.let { ByteArray(r.w) }
+        val shown = if (level == 0) m else mips.of(m, level)
         for (y in r.y until r.maxY) {
-            m.read(r.x, y, r.w, row)
+            shown.read(r.x, y, r.w, row)
             if (live != null && st != null) {
-                live.stroke!!.read(r.x, y, r.w, st)
-                if (clip != null) live.clip!!.read(r.x, y, r.w, clip)
+                readSparse(live.stroke!!, r.x, y, st)
+                if (clip != null) readSparse(live.clip!!, r.x, y, clip)
                 maskStrokeRow(st, row, r.w, live.op, live.alpha, clip)
             }
             f(y, row)
