@@ -45,7 +45,7 @@ npm run dev        # http://localhost:5173
 
 ## Android app
 
-A native Android version, written in Kotlin, is being built in [`android/`](android/README.md). The editing engine is there; the app is not ready yet.
+[`android/`](android/README.md) holds a native Android version, written in Kotlin, for Android 10 and later. Its first version has adjustments, filters, crop, layers and export; the other tools are being added. It opens and saves the same `.halftone` projects.
 
 ## Use it as a library
 
