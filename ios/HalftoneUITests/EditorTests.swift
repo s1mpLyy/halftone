@@ -182,6 +182,45 @@ final class EditorTests: XCTestCase {
         shot("20 Export")
     }
 
+    /// On iPhone the layers panel is a sheet too: whatever opens from it, or while it's up, has to take its place.
+    func testSheetsWhileLayersIsOpen() {
+        openSample("coffee")
+        func layers() { app.buttons["Layers"].firstMatch.tap(); XCTAssertTrue(find("layer-Background").waitForExistence(timeout: 5)) }
+        func opens(_ e: XCUIElement, _ what: String, close: String) {
+            XCTAssertTrue(e.waitForExistence(timeout: 5), "\(what) should open while Layers is open")
+            sleep(1)
+            shot(what)
+            app.buttons[close].firstMatch.tap()
+            XCTAssertTrue(e.waitForNonExistence(timeout: 5), "\(what) should close")
+        }
+        func ready() { if !find("layer-Background").exists { layers() } }
+
+        ready()
+        app.buttons["Effects"].firstMatch.tap()
+        opens(app.switches["Drop Shadow"], "24 Effects from Layers", close: "Done")
+        ready()
+        find("layer-Background").press(forDuration: 1.2)
+        app.buttons["Effects…"].firstMatch.tap()
+        opens(app.switches["Drop Shadow"], "25 Effects from a Layer", close: "Done")
+        ready()
+        app.buttons["More"].firstMatch.tap()
+        app.buttons["Image"].firstMatch.tap()
+        app.buttons["Image Size…"].firstMatch.tap()
+        opens(app.navigationBars["Image Size"], "26 Image Size over Layers", close: "Cancel")
+        ready()
+        app.buttons["Export"].firstMatch.tap()
+        XCTAssertTrue(find("share").waitForExistence(timeout: 5), "Export should open while Layers is open")
+        app.buttons["Close"].firstMatch.tap()
+        XCTAssertTrue(find("share").waitForNonExistence(timeout: 5))
+        ready()
+        app.buttons["More"].firstMatch.tap()
+        app.buttons["Place Photo"].firstMatch.tap()
+        sleep(3)
+        shot("27 Place Photo over Layers")
+        // the picker is another app's, so check that the panel made way for it
+        if UIDevice.current.userInterfaceIdiom == .phone { XCTAssertFalse(find("layer-Background").exists, "Place Photo should open while Layers is open") }
+    }
+
     /// Two fingers zoom, and a two-finger tap undoes.
     func testGestures() {
         openSample("cat")
@@ -252,6 +291,7 @@ final class EditorTests: XCTestCase {
         "start Contrast failed": ["Open Photo", "Open File", "New Canvas"],
         // these wrap or shrink a little at the largest text size, and testLargeText's screenshots show all of the text
         "layers Text clipped": ["Blend Mode", "Opacity", "Transparency", "Effects", "Background"],
+        "crop Text clipped": ["Freeform"],
     ]
     private func audit(_ screen: String) throws {
         continueAfterFailure = true

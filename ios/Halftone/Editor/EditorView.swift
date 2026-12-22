@@ -8,11 +8,19 @@ private struct CanvasHost: UIViewRepresentable {
     func updateUIView(_ v: CanvasView, context: Context) {}
 }
 
-/// Shows the layers panel: a column beside the picture where there's room, a sheet on iPhone.
+/// Shows the layers panel, a column beside the picture where there's room and a sheet on iPhone, and the editor's other sheets.
+/// On iPhone they share one sheet, because a second one can't open while the first is up: the new one takes its place.
 /// Not an inspector: in this pushed view it and any nested navigation stack make the outer stack drop the editor right after it opens, on iPhone and iPad.
 private struct PanelPresenter: ViewModifier {
     @Bindable var model: EditorModel
     let wide: Bool
+    private enum Panel: Identifiable {
+        case layers, other(EditorSheet)
+        var id: String { switch self { case .layers: "layers"; case .other(let s): s.id } }
+    }
+    private var panel: Binding<Panel?> {
+        Binding { model.sheet.map(Panel.other) ?? (model.showPanel ? .layers : nil) } set: { if $0 == nil { model.sheet = nil; model.showPanel = false } }
+    }
     func body(content: Content) -> some View {
         if wide {
             HStack(spacing: 0) {
@@ -20,14 +28,20 @@ private struct PanelPresenter: ViewModifier {
                 if model.showPanel { SidePanel(model: model, column: true).frame(width: 320).transition(.move(edge: .trailing)) }
             }
             .animation(.snappy, value: model.showPanel)
+            .sheet(item: $model.sheet) { EditorSheetView(sheet: $0, model: model) }
         } else {
-            content.sheet(isPresented: $model.showPanel) {
-                SidePanel(model: model)
-                    .presentationDetents([.medium, .large])
-                    .presentationBackgroundInteraction(.enabled(upThrough: .medium))
-                    .presentationContentInteraction(.scrolls)
-                    .presentationBackground(.thickMaterial) // clear glass over a bright photo makes the text hard to read
+            content.sheet(item: panel) {
+                switch $0 {
+                case .layers:
+                    SidePanel(model: model)
+                        .presentationDetents([.medium, .large])
+                        .presentationBackgroundInteraction(.enabled(upThrough: .medium))
+                        .presentationContentInteraction(.scrolls)
+                        .presentationBackground(.thickMaterial) // clear glass over a bright photo makes the text hard to read
+                case .other(let s): EditorSheetView(sheet: s, model: model)
+                }
             }
+            .onChange(of: model.sheet) { _, s in if s != nil { model.showPanel = false } }
         }
     }
 }
@@ -55,7 +69,6 @@ struct EditorView: View {
             .toolbarBackground(.hidden, for: .navigationBar)
             .modifier(PanelPresenter(model: model, wide: wide))
             .onChange(of: model.showPanel || model.sheet == .effects) { _, on in model.canvas.sheetInset = on && (!wide || model.sheet == .effects) && height == .regular ? model.canvas.bounds.height * 0.53 : 0 }
-            .sheet(item: $model.sheet) { EditorSheetView(sheet: $0, model: model) }
             .photosPicker(isPresented: $placing, selection: $placed, matching: .images)
             .onChange(of: placed) { _, item in
                 guard let item else { return }
@@ -121,7 +134,7 @@ struct EditorView: View {
             if wide { ToolbarItem(placement: .principal) { Text(model.url.deletingPathExtension().lastPathComponent).font(.headline).lineLimit(1) } }
             ToolbarItemGroup(placement: .topBarTrailing) {
                 Button("Layers", systemImage: "square.3.layers.3d") { model.showPanel.toggle() }
-                Menu("More", systemImage: "ellipsis") { MoreMenu(model: model, place: { placing = true }) }
+                Menu("More", systemImage: "ellipsis") { MoreMenu(model: model, place: { if !wide { model.showPanel = false }; placing = true }) }
             }
             ToolbarGap(placement: .topBarTrailing)
             ToolbarItem(placement: .topBarTrailing) { Button("Export", systemImage: "square.and.arrow.up") { model.sheet = .export } }

@@ -17,26 +17,17 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  engine:
-    name: Engine tests
-    runs-on: macos-26
-    timeout-minutes: 15
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - run: swift test --package-path ios/HalftoneCore
-
-  # one after the other, because a job that waits 15 minutes for a free Mac is cancelled
+  # everything in one job, because a job that waits 15 minutes for a free Mac is cancelled
   app:
-    name: App
-    needs: engine
+    name: iOS app
     runs-on: macos-26
-    timeout-minutes: 60
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - name: Test the engine
+        run: swift test --package-path ios/HalftoneCore
       # the newest simulator of each kind, so this keeps working when the runner image changes
       - name: Pick the simulators
         run: |
@@ -47,6 +38,7 @@ jobs:
           echo "IPHONE=$(pick '^iPhone [0-9]+ Pro$')" >> "$GITHUB_ENV"
           echo "IPAD=$(pick '^iPad Pro 11')" >> "$GITHUB_ENV"
       - name: Build
+        if: success() || failure()
         working-directory: ios
         run: |
           set -o pipefail
