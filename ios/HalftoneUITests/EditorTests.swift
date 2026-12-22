@@ -44,6 +44,14 @@ final class EditorTests: XCTestCase {
         e.tap()
     }
 
+    func testNewCanvas() {
+        app.buttons["New Canvas"].firstMatch.tap()
+        XCTAssertTrue(app.buttons["Create"].waitForExistence(timeout: 10))
+        shot("00 New Canvas")
+        app.buttons["Create"].tap()
+        XCTAssertTrue(canvas.waitForExistence(timeout: 20), "the editor should open")
+    }
+
     func testRetouchAndReopen() {
         shot("01 Start")
         openSample()

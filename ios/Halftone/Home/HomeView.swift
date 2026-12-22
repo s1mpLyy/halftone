@@ -89,19 +89,18 @@ struct HomeView: View {
                 } description: {
                     Text("Layers, masks, retouching and filters. Everything stays on this device.")
                 } actions: {
-                    Button { pickingPhoto = true } label: { Label("Open Photo", systemImage: "photo.on.rectangle").frame(minWidth: 180) }.glassButton(prominent: true)
-                    Button { pickingFile = true } label: { Label("Open File", systemImage: "folder").frame(minWidth: 180) }.glassButton()
-                    Button { newCanvas = true } label: { Label("New Canvas", systemImage: "square.dashed").frame(minWidth: 180) }.glassButton()
+                    Button { pickingPhoto = true } label: { Label("Open Photo", systemImage: "photo.on.rectangle").frame(minWidth: 180) }.glassButton(prominent: true).controlSize(.large)
+                    Button { pickingFile = true } label: { Label("Open File", systemImage: "folder").frame(minWidth: 180) }.glassButton().controlSize(.large)
+                    Button { newCanvas = true } label: { Label("New Canvas", systemImage: "square.dashed").frame(minWidth: 180) }.glassButton().controlSize(.large)
                 }
-                .controlSize(.large)
                 VStack(alignment: .leading, spacing: 12) {
                     Text("Or Try a Sample").font(.headline)
                     LazyVGrid(columns: [GridItem(.adaptive(minimum: 140, maximum: 200), spacing: 12)], spacing: 12) {
                         ForEach(Sample.all) { s in
                             Button { open(s) } label: {
                                 Color.clear.aspectRatio(4 / 3, contentMode: .fit)
-                                    .overlay { if let i = s.image { Image(uiImage: i).resizable().scaledToFill() } }
-                                    .clipShape(.rect(cornerRadius: 16))
+                                    .overlay { if let i = s.image { Image(uiImage: i).resizable().scaledToFill().allowsHitTesting(false).accessibilityHidden(true) } }
+                                    .clipShape(.rect(cornerRadius: 16)).contentShape(.rect(cornerRadius: 16))
                             }
                             .buttonStyle(.plain)
                             .accessibilityLabel("Sample photo: \(s.name)").accessibilityIdentifier("sample-\(s.id)")
