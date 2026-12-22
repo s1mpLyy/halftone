@@ -25,5 +25,41 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - run: ls -d /Applications/Xcode*.app; xcodebuild -version; xcrun simctl list devices available
       - run: swift test --package-path ios/HalftoneCore
+
+  app:
+    name: App (${{ matrix.device }})
+    runs-on: macos-26
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        device: [iPhone, iPad]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # the newest simulator of the kind, so this keeps working when the runner image changes
+      - name: Pick a simulator
+        env:
+          DEVICE: ${{ matrix.device }}
+        run: |
+          xcodebuild -version
+          id=$(xcrun simctl list devices available --json | jq -r --arg d "$DEVICE" '[.devices | to_entries | sort_by(.key | capture("iOS-(?<a>[0-9]+)-(?<b>[0-9]+)")? // {a: "0", b: "0"} | [(.a | tonumber), (.b | tonumber)]) | .[].value[] | select(.name | test($d + " (1[0-9]|Pro 11).*")) | select(.name | test("Max|e$") | not)] | last | .udid')
+          xcrun simctl list devices | grep "$id"
+          echo "SIM=$id" >> "$GITHUB_ENV"
+          xcrun simctl boot "$id"
+      - name: Build and test
+        working-directory: ios
+        run: |
+          set -o pipefail
+          xcodebuild test -project Halftone.xcodeproj -scheme Halftone -destination "id=$SIM" -resultBundlePath "$RUNNER_TEMP/result.xcresult" CODE_SIGNING_ALLOWED=NO 2>&1 | grep -E "error:|warning: .*swift|Test Case|Executed|\*\* |Fatal|crash" 
+      - name: Screenshots
+        if: always()
+        run: xcrun xcresulttool export attachments --path "$RUNNER_TEMP/result.xcresult" --output-path "$RUNNER_TEMP/shots" || true
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        if: always()
+        with:
+          name: screenshots-${{ matrix.device }}
+          path: ${{ runner.temp }}/shots
+          retention-days: 7

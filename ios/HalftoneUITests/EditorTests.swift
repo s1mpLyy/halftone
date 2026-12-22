@@ -1,0 +1,194 @@
+import XCTest
+
+/// Uses the app the way a person would and keeps a screenshot of each step.
+final class EditorTests: XCTestCase {
+    private var app: XCUIApplication!
+
+    override func setUp() {
+        continueAfterFailure = false
+        app = XCUIApplication()
+        app.launchArguments = ["-empty-library"]
+        app.launch()
+    }
+
+    private func shot(_ name: String) {
+        let a = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+        a.name = name; a.lifetime = .keepAlways
+        add(a)
+    }
+    private func find(_ id: String) -> XCUIElement { app.descendants(matching: .any)[id].firstMatch }
+    @discardableResult private func tap(_ id: String, file: StaticString = #filePath, line: UInt = #line) -> XCUIElement {
+        let e = find(id)
+        XCTAssertTrue(e.waitForExistence(timeout: 10), "\(id) is missing", file: file, line: line)
+        e.tap()
+        return e
+    }
+    private var canvas: XCUIElement { find("canvas") }
+    private func at(_ x: Double, _ y: Double) -> XCUICoordinate { canvas.coordinate(withNormalizedOffset: CGVector(dx: x, dy: y)) }
+    private func openSample(_ id: String = "astronaut") {
+        tap("sample-\(id)")
+        XCTAssertTrue(canvas.waitForExistence(timeout: 20))
+        sleep(1)
+    }
+    /// The tool strip scrolls sideways on iPhone.
+    private func tool(_ id: String) {
+        let e = find("tool-\(id)")
+        XCTAssertTrue(e.waitForExistence(timeout: 5), id)
+        for _ in 0..<6 where !e.isHittable { find("tool-brush").firstMatch.isHittable ? find("tool-brush").swipeLeft() : app.scrollViews.firstMatch.swipeLeft() }
+        e.tap()
+    }
+
+    func testRetouchAndReopen() {
+        shot("01 Start")
+        openSample()
+        shot("02 Editor")
+        XCTAssertFalse(app.buttons["Undo"].isEnabled)
+        tool("brush")
+        at(0.35, 0.4).press(forDuration: 0.15, thenDragTo: at(0.65, 0.45))
+        XCTAssertTrue(app.buttons["Undo"].isEnabled, "the brush stroke should be undoable")
+        shot("03 Brush")
+        app.buttons["Undo"].tap()
+        XCTAssertTrue(app.buttons["Redo"].isEnabled)
+        app.buttons["Redo"].tap()
+
+        app.buttons["Layers"].tap()
+        XCTAssertTrue(find("layer-Background").waitForExistence(timeout: 5))
+        shot("04 Layers")
+        tap("add-layer")
+        app.buttons["New Layer"].firstMatch.tap()
+        XCTAssertTrue(find("layer-Layer 2").waitForExistence(timeout: 5) || find("layer-Layer 1").exists)
+        app.buttons["History"].firstMatch.tap()
+        XCTAssertTrue(app.staticTexts["Brush"].waitForExistence(timeout: 5))
+        shot("05 History")
+        closePanel()
+
+        app.buttons["Back"].firstMatch.tap()
+        XCTAssertTrue(app.navigationBars["Halftone"].waitForExistence(timeout: 20))
+        let tile = app.buttons.containing(NSPredicate(format: "label BEGINSWITH 'Astronaut'")).firstMatch
+        XCTAssertTrue(tile.waitForExistence(timeout: 10), "the project should be saved")
+        sleep(1)
+        shot("06 Gallery")
+        tile.tap()
+        XCTAssertTrue(canvas.waitForExistence(timeout: 20))
+        app.buttons["Layers"].tap()
+        XCTAssertTrue(find("layer-Background").waitForExistence(timeout: 5))
+    }
+
+    private func closePanel() {
+        // a sheet on iPhone, a column on iPad
+        if UIDevice.current.userInterfaceIdiom == .pad { app.buttons["Layers"].firstMatch.tap() } else {
+            let bar = app.navigationBars.element(boundBy: app.navigationBars.count - 1)
+            bar.coordinate(withNormalizedOffset: CGVector(dx: 0.1, dy: 0.2)).press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 1)))
+        }
+        sleep(1)
+    }
+
+    func testAdjustFilterAndCrop() {
+        openSample("coffee")
+        tap("Adjust")
+        app.buttons["Curves"].tap()
+        XCTAssertTrue(find("curve").waitForExistence(timeout: 5))
+        let c = find("curve")
+        c.coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: 0.7)).press(forDuration: 0.1, thenDragTo: c.coordinate(withNormalizedOffset: CGVector(dx: 0.35, dy: 0.45)))
+        shot("07 Curves")
+        app.buttons["Done"].tap()
+        XCTAssertTrue(app.buttons["Undo"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["Undo"].isEnabled)
+
+        tap("Adjust")
+        app.buttons["Color Balance"].tap()
+        sleep(1)
+        shot("08 Color Balance")
+        app.buttons["Cancel"].tap()
+
+        // back to the photo: adjustment layers have no pixels to filter
+        app.buttons["Layers"].tap()
+        tap("layer-Background")
+        closePanel()
+        tap("Filters")
+        shot("09 Filters")
+        app.buttons["Pixelate"].tap()
+        sleep(1)
+        shot("10 Pixelate")
+        app.buttons["Done"].tap()
+
+        tap("Crop")
+        XCTAssertTrue(find("aspect").waitForExistence(timeout: 5))
+        tap("aspect")
+        app.buttons["Square"].tap()
+        app.sliders.firstMatch.adjust(toNormalizedSliderPosition: 0.6)
+        sleep(1)
+        shot("11 Crop")
+        app.buttons["Done"].tap()
+        sleep(1)
+        shot("12 Cropped")
+    }
+
+    func testTextShapesAndSelection() {
+        openSample("rocket")
+        tool("rectShape")
+        at(0.3, 0.45).press(forDuration: 0.15, thenDragTo: at(0.7, 0.52))
+        shot("13 Shape")
+        tool("text")
+        at(0.4, 0.4).tap()
+        let input = find("text-input")
+        XCTAssertTrue(input.waitForExistence(timeout: 5))
+        input.tap()
+        input.typeText("Lift off")
+        shot("14 Text")
+        app.buttons["Done"].firstMatch.tap()
+        sleep(1)
+        tool("marquee")
+        at(0.25, 0.42).press(forDuration: 0.15, thenDragTo: at(0.75, 0.55))
+        sleep(1)
+        shot("15 Selection")
+        tap("Transform")
+        sleep(1)
+        shot("16 Transform")
+        app.buttons["Cancel"].tap()
+        app.buttons["More"].tap()
+        sleep(1)
+        shot("17 More")
+        app.buttons["Layer"].tap()
+        sleep(1)
+        shot("18 Layer Menu")
+        app.buttons["Effects…"].tap()
+        let shadow = app.switches["Drop Shadow"]
+        XCTAssertTrue(shadow.waitForExistence(timeout: 5))
+        shadow.switches.firstMatch.exists ? shadow.switches.firstMatch.tap() : shadow.tap()
+        sleep(1)
+        shot("19 Effects")
+        app.buttons["Done"].firstMatch.tap()
+        sleep(1)
+        app.buttons["Export"].tap()
+        XCTAssertTrue(find("share").waitForExistence(timeout: 5))
+        shot("20 Export")
+    }
+
+    /// Two fingers zoom, and a two-finger tap undoes.
+    func testGestures() {
+        openSample("cat")
+        tool("brush")
+        at(0.4, 0.45).press(forDuration: 0.15, thenDragTo: at(0.6, 0.45))
+        XCTAssertTrue(app.buttons["Undo"].isEnabled)
+        canvas.pinch(withScale: 2.5, velocity: 2)
+        sleep(1)
+        shot("21 Zoomed")
+        XCTAssertFalse(app.buttons["Redo"].isEnabled, "pinching must not undo")
+        canvas.twoFingerTap()
+        sleep(1)
+        XCTAssertTrue(app.buttons["Redo"].isEnabled, "a two-finger tap should undo the stroke")
+        XCTAssertFalse(app.buttons["Undo"].isEnabled, "pinching must not leave a mark")
+    }
+
+    func testLandscape() {
+        openSample("coffee")
+        XCUIDevice.shared.orientation = .landscapeLeft
+        defer { XCUIDevice.shared.orientation = .portrait }
+        sleep(2)
+        shot("22 Landscape")
+        app.buttons["Layers"].firstMatch.tap()
+        sleep(1)
+        shot("23 Landscape Layers")
+    }
+}
