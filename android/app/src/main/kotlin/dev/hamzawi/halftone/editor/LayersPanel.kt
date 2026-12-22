@@ -140,6 +140,7 @@ private fun LayerList(m: EditorModel, rev: Int) {
     renaming?.let { l -> TextDialog("Rename Layer", l.name, "Rename", onClose = { renaming = null }) { n -> if (n.isNotBlank()) m.doc.set("Rename Layer", l) { it.copy(name = n) } } }
 }
 
+// Layers change in place, so everything that shows one also takes the revision. Compose would skip it otherwise.
 @Composable
 private fun LayerRow(m: EditorModel, l: Layer, depth: Int, @Suppress("unused") rev: Int, rename: () -> Unit, modifier: Modifier, handle: Modifier) {
     val active = m.doc.activeId == l.id
@@ -150,20 +151,20 @@ private fun LayerRow(m: EditorModel, l: Layer, depth: Int, @Suppress("unused") r
     ) {
         if (l.isGroup) SymbolButton(R.drawable.ic_right, if (l.expanded) "Close Group" else "Open Group", Modifier.rotate(if (l.expanded) 90f else 0f)) { l.expanded = !l.expanded; m.touch() }
         if (l.clip) Symbol(R.drawable.ic_clip, Modifier.size(20.dp), "Clipped")
-        Thumb(l)
-        if (l.mask != null) MaskThumb(l)
+        Thumb(l, rev)
+        if (l.mask != null) MaskThumb(l, rev)
         Text(l.name, Modifier.weight(1f).padding(horizontal = 12.dp), maxLines = 2, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodyLarge)
         if (l.locked) Symbol(R.drawable.ic_lock, Modifier.size(18.dp), "Locked", MaterialTheme.colorScheme.onSurfaceVariant)
         if (l.hasStyles) Symbol(R.drawable.ic_sparkle, Modifier.size(18.dp), "Has effects", MaterialTheme.colorScheme.onSurfaceVariant)
         SymbolButton(if (l.visible) R.drawable.ic_visible else R.drawable.ic_hidden, if (l.visible) "Hide ${l.name}" else "Show ${l.name}") { m.doc.set(if (l.visible) "Hide Layer" else "Show Layer", l) { it.copy(visible = !it.visible) } }
-        RowMenu(m, l, ::choose, rename)
+        RowMenu(m, l, rev, ::choose, rename)
         // the menu's neighbour, as wide as a finger; screen readers get actions for moving instead
         Box(handle.size(40.dp, ROW), Alignment.Center) { Symbol(R.drawable.ic_drag, tint = MaterialTheme.colorScheme.onSurfaceVariant) }
     }
 }
 
 @Composable
-private fun RowMenu(m: EditorModel, l: Layer, choose: () -> Unit, rename: () -> Unit) = Box {
+private fun RowMenu(m: EditorModel, l: Layer, @Suppress("unused") rev: Int, choose: () -> Unit, rename: () -> Unit) = Box {
     var open by remember { mutableStateOf(false) }
     SymbolButton(R.drawable.ic_more, "More for ${l.name}") { choose(); open = true }
     DropdownMenu(open, { open = false }) {
@@ -184,7 +185,7 @@ private fun RowMenu(m: EditorModel, l: Layer, choose: () -> Unit, rename: () -> 
 private val Layer.editable get() = kind == LayerKind.ADJUSTMENT && adjust?.type != AdjustType.INVERT
 
 @Composable
-private fun Thumb(l: Layer) {
+private fun Thumb(l: Layer, @Suppress("unused") rev: Int) {
     val icon = when (l.kind) { LayerKind.GROUP -> R.drawable.ic_folder; LayerKind.ADJUSTMENT -> l.adjust?.type?.icon ?: R.drawable.ic_adjust; LayerKind.TEXT -> R.drawable.ic_text; else -> null }
     Box(Modifier.size(40.dp).clip(MaterialTheme.shapes.small).background(if (icon == null) Color(0xFFD9D9D9) else MaterialTheme.colorScheme.surfaceContainerHighest), Alignment.Center) {
         if (icon != null) Symbol(icon) else {
@@ -194,7 +195,7 @@ private fun Thumb(l: Layer) {
     }
 }
 @Composable
-private fun MaskThumb(l: Layer) {
+private fun MaskThumb(l: Layer, @Suppress("unused") rev: Int) {
     val image = remember(l.id, l.mask) { l.mask?.let { m -> small(m.bitmap(dev.hamzawi.halftone.core.RGB.WHITE)) } }
     Box(Modifier.padding(start = 6.dp).size(32.dp).clip(MaterialTheme.shapes.extraSmall).background(Color.Black).semantics { contentDescription = "Mask" }) { if (image != null) Image(image, null, Modifier.fillMaxSize()) }
 }

@@ -1,5 +1,6 @@
 package dev.hamzawi.halftone
 
+import android.content.pm.ActivityInfo
 import android.net.Uri
 import android.provider.MediaStore
 import androidx.compose.ui.semantics.SemanticsActions
@@ -186,6 +187,20 @@ class AppTest {
         for (i in from.size - 1 downTo 1) send(android.view.MotionEvent.ACTION_POINTER_UP or (i shl shift), to ?: from, i + 1)
         send(android.view.MotionEvent.ACTION_UP, to ?: from, 1)
         ui.waitForIdle()
+    }
+
+    @Test fun panelsGoBesideThePictureInLandscape() {
+        openStarter("Make Colors Pop")
+        ui.runOnUiThread { ui.activity.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE }
+        val c = editor.canvas!!
+        wait("the turn") { c.width > c.height && c.insets.right > 0 }
+        ui.onNodeWithText("Saturation").assertIsDisplayed()
+        screenshot("landscape-adjust")
+        ui.runOnIdle { assertTrue(c.insets.right < c.width / 2, "room for the picture"); assertEquals(c, editor.canvas) }
+        finishEdit()
+        press("Layers")
+        ui.onNodeWithText("Vibrance").assertIsDisplayed()
+        screenshot("landscape-layers")
     }
 
     @Test fun managesLayers() {
