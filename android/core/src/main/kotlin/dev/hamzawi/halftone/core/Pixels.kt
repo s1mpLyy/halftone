@@ -83,19 +83,22 @@ public class Bitmap(w: Int, h: Int) {
     public val h: Int = max(1, h)
     private val bytes: ByteBuffer = PixelMemory.allocate(this.w.toLong() * this.h * 4)
     private val px: IntBuffer = bytes.asIntBuffer()
+    /** Goes up when pixels are written, so that [Mips] notices edits made in place. */
+    @Volatile internal var edits: Int = 0
+        private set
 
     public constructor(w: Int, h: Int, fill: RGB, alpha: Double = 1.0) : this(w, h) { fill(fill, alpha) }
 
     public val byteCount: Int get() = w * h * 4
     public val bounds: IntRect get() = IntRect(0, 0, w, h)
     /** The raw pixels, as red, green, blue and alpha bytes. */
-    public val buffer: ByteBuffer get() = bytes.duplicate().order(ByteOrder.LITTLE_ENDIAN).also { it.clear() }
+    public val buffer: ByteBuffer get() = bytes.duplicate().order(ByteOrder.LITTLE_ENDIAN).also { it.clear(); edits++ }
 
     public operator fun get(x: Int, y: Int): Int = px.get(y * w + x)
-    public operator fun set(x: Int, y: Int, v: Int) { px.put(y * w + x, v) }
+    public operator fun set(x: Int, y: Int, v: Int) { px.put(y * w + x, v); edits++ }
 
     public fun read(x: Int, y: Int, n: Int, into: IntArray, at: Int = 0) { val b = px.duplicate(); b.position(y * w + x); b.get(into, at, n) }
-    public fun write(x: Int, y: Int, n: Int, from: IntArray, at: Int = 0) { val b = px.duplicate(); b.position(y * w + x); b.put(from, at, n) }
+    public fun write(x: Int, y: Int, n: Int, from: IntArray, at: Int = 0) { val b = px.duplicate(); b.position(y * w + x); b.put(from, at, n); edits++ }
 
     public fun fill(c: RGB, alpha: Double = 1.0) {
         val row = IntArray(w)
@@ -161,18 +164,20 @@ public class Mask(w: Int, h: Int, fill: Int = 0) {
     public val w: Int = max(1, w)
     public val h: Int = max(1, h)
     private val px: ByteBuffer = PixelMemory.allocate(this.w.toLong() * this.h)
+    @Volatile internal var edits: Int = 0
+        private set
 
     init {
         if (fill != 0) { val row = ByteArray(this.w); row.fill(fill.toByte()); for (y in 0 until this.h) write(0, y, this.w, row) }
     }
     public val byteCount: Int get() = w * h
     public val bounds: IntRect get() = IntRect(0, 0, w, h)
-    public val buffer: ByteBuffer get() = px.duplicate().also { it.clear() }
+    public val buffer: ByteBuffer get() = px.duplicate().also { it.clear(); edits++ }
 
     public operator fun get(x: Int, y: Int): Int = px.get(y * w + x).toInt() and 255
-    public operator fun set(x: Int, y: Int, v: Int) { px.put(y * w + x, v.toByte()) }
+    public operator fun set(x: Int, y: Int, v: Int) { px.put(y * w + x, v.toByte()); edits++ }
     public fun read(x: Int, y: Int, n: Int, into: ByteArray, at: Int = 0) { val b = px.duplicate(); b.position(y * w + x); b.get(into, at, n) }
-    public fun write(x: Int, y: Int, n: Int, from: ByteArray, at: Int = 0) { val b = px.duplicate(); b.position(y * w + x); b.put(from, at, n) }
+    public fun write(x: Int, y: Int, n: Int, from: ByteArray, at: Int = 0) { val b = px.duplicate(); b.position(y * w + x); b.put(from, at, n); edits++ }
 
     public fun copy(): Mask {
         val m = Mask(w, h)

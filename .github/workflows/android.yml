@@ -33,3 +33,67 @@ jobs:
       - name: Test the engine
         working-directory: android
         run: ./gradlew :core:test
+
+  app:
+    name: Android app (${{ matrix.api }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { api: Android 10, image: 'system-images;android-29;default;x86_64' } # the oldest version the app runs on
+          - { api: Android 17, image: 'system-images;android-37.0;aosp_atd;x86_64' }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: gradle
+      - name: Start an emulator
+        env:
+          IMAGE: ${{ matrix.image }}
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+          tools="$ANDROID_HOME/cmdline-tools/latest/bin"
+          (yes || true) | "$tools/sdkmanager" --install emulator platform-tools "$IMAGE" > /dev/null
+          echo no | "$tools/avdmanager" create avd -n test -k "$IMAGE" -d pixel_6
+          nohup "$ANDROID_HOME/emulator/emulator" -avd test -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -memory 4096 -cores 4 > "$RUNNER_TEMP/emulator.log" 2>&1 &
+      - name: Build
+        working-directory: android
+        run: ./gradlew :app:assembleDebug :app:assembleDebugAndroidTest
+      - name: Wait for the emulator
+        run: |
+          adb="$ANDROID_HOME/platform-tools/adb"
+          timeout 300 "$adb" wait-for-device
+          timeout 300 bash -c "until [ \"\$($adb shell getprop sys.boot_completed | tr -d '\r')\" = 1 ]; do sleep 2; done"
+          "$adb" shell settings put global window_animation_scale 0
+          "$adb" shell settings put global transition_animation_scale 0
+          "$adb" shell settings put global animator_duration_scale 0
+      - name: Test the app
+        working-directory: android
+        run: ./gradlew :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.notClass=dev.hamzawi.halftone.LargePhotoTest
+      - name: Measure speed on a large photo
+        if: success() || failure()
+        working-directory: android
+        run: |
+          "$ANDROID_HOME/platform-tools/adb" logcat -c
+          ./gradlew :app:connectedReleaseAndroidTest -PtestRelease -Pandroid.testInstrumentationRunnerArguments.class=dev.hamzawi.halftone.LargePhotoTest || failed=1
+          "$ANDROID_HOME/platform-tools/adb" logcat -d -s halftone-speed:I AndroidRuntime:E lowmemorykiller:I | tee -a "$GITHUB_STEP_SUMMARY"
+          exit "${failed:-0}"
+      - name: Lint
+        if: success() || failure()
+        working-directory: android
+        run: ./gradlew :app:lintDebug
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        if: always()
+        with:
+          name: android-${{ matrix.api }}
+          path: |
+            android/app/build/reports
+            android/app/build/outputs/connected_android_test_additional_output
+          retention-days: 7

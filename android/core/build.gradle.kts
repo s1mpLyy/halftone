@@ -1,5 +1,5 @@
 // The editing engine. Plain Kotlin: nothing here may depend on Android.
-plugins { kotlin("jvm") version "2.5.0" }
+plugins { kotlin("jvm") }
 
 kotlin {
     explicitApi()

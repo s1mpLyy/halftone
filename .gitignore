@@ -12,3 +12,4 @@ DerivedData/
 .gradle/
 .kotlin/
 android/**/build/
+android/local.properties

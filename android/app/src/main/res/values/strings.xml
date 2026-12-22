@@ -1,0 +1,4 @@
+<resources>
+    <string name="app_name" translatable="false">Halftone</string>
+    <string name="edit_in_halftone">Edit in Halftone</string>
+</resources>

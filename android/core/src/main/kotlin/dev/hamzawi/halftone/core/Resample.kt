@@ -56,19 +56,19 @@ internal fun boundsOf(p: List<Pt>): IntRect {
     return IntRect(x0, y0, max(1, ceil(p.maxOf { it.x } - e).toInt() - x0), max(1, ceil(p.maxOf { it.y } - e).toInt() - y0))
 }
 
-/** Halves a bitmap with a 2x2 average. */
-internal fun halved(s: Bitmap): Bitmap {
-    val o = Bitmap((s.w + 1) / 2, (s.h + 1) / 2)
+/** Halves a bitmap with a 2x2 average. [dx] and [dy] (0 or 1) move it right and down by a pixel first; its edges stay solid. */
+internal fun halved(s: Bitmap, dx: Int = 0, dy: Int = 0): Bitmap {
+    val o = Bitmap((s.w + dx + 1) / 2, (s.h + dy + 1) / 2)
     parallelRows(o.h) { from, to ->
         val a = IntArray(s.w)
         val b = IntArray(s.w)
         val row = IntArray(o.w)
         for (y in from until to) {
-            s.read(0, y * 2, s.w, a)
-            s.read(0, min(s.h - 1, y * 2 + 1), s.w, b)
+            s.read(0, max(0, y * 2 - dy), s.w, a)
+            s.read(0, min(s.h - 1, y * 2 + 1 - dy), s.w, b)
             for (x in 0 until o.w) {
-                val x0 = x * 2
-                val x1 = min(s.w - 1, x0 + 1)
+                val x0 = max(0, x * 2 - dx)
+                val x1 = min(s.w - 1, x * 2 + 1 - dx)
                 val m = 0xFF00FF
                 val lo = (a[x0] and m) + (a[x1] and m) + (b[x0] and m) + (b[x1] and m) + 0x20002
                 val hi = (a[x0] ushr 8 and m) + (a[x1] ushr 8 and m) + (b[x0] ushr 8 and m) + (b[x1] ushr 8 and m) + 0x20002
