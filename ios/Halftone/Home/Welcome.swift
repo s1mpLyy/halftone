@@ -29,7 +29,7 @@ struct StarterCard: View {
                     .clipShape(.rect(cornerRadius: 14))
                     .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 3) {
-                    Text(starter.title).font(.headline)
+                    Text(starter.title).font(.headline).multilineTextAlignment(.leading).fixedSize(horizontal: false, vertical: true)
                     Text(starter.detail).font(.subheadline).foregroundStyle(Color.explanation).multilineTextAlignment(.leading).fixedSize(horizontal: false, vertical: true)
                 }
                 if !large {

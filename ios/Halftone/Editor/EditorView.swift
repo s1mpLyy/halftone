@@ -256,8 +256,8 @@ private struct ColorSwatches: View {
                 ColorField(label: "Foreground", color: $model.fg)
                 ColorField(label: "Background", color: $model.bg)
                 HStack {
-                    Button("Swap", systemImage: "arrow.left.arrow.right") { swap(&model.fg, &model.bg) }
-                    Button("Reset", systemImage: "circle.lefthalf.filled") { model.fg = .black; model.bg = .white }
+                    Button { swap(&model.fg, &model.bg) } label: { Label("Swap", systemImage: "arrow.left.arrow.right").foregroundStyle(Color.primary) }
+                    Button { model.fg = .black; model.bg = .white } label: { Label("Reset", systemImage: "circle.lefthalf.filled").foregroundStyle(Color.primary) }
                 }
                 .buttonStyle(.bordered)
             }

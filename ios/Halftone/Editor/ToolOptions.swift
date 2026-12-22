@@ -104,7 +104,7 @@ struct ToolOptions: View {
                 ForEach(SelectionMode.allCases, id: \.self) { s in Image(systemName: Self.modeIcon(s)).accessibilityLabel(Self.modeName(s)).tag(s) }
             }
             .pickerStyle(.segmented)
-            Button("Subject") { model.selectSubject() }.buttonStyle(.bordered).fixedSize()
+            Button { model.selectSubject() } label: { Text("Subject").foregroundStyle(Color.primary) }.buttonStyle(.bordered).fixedSize()
             if model.doc.selection != nil {
                 Menu { SelectItems(model: model) } label: { Image(systemName: "ellipsis").frame(width: 44, height: 44).contentShape(.rect) }.buttonStyle(.plain).accessibilityLabel("Selection Actions")
             }
@@ -234,7 +234,7 @@ private struct AdjustPanel: View {
             FitRow {
                 Toggle("Layer Below Only", isOn: $s.clip).toggleStyle(.button).buttonStyle(.bordered).font(.subheadline)
             } trailing: {
-                Button("Reset") { s.adjust = Adjustment(s.adjust.type) }.font(.subheadline).buttonStyle(.bordered)
+                Button { s.adjust = Adjustment(s.adjust.type) } label: { Text("Reset").foregroundStyle(Color.primary) }.font(.subheadline).buttonStyle(.bordered)
             }
         }
     }
@@ -331,7 +331,7 @@ private struct CropPanel: View {
             FitRow {
                 Menu {
                     Picker("Aspect Ratio", selection: $s.aspect) { ForEach(CropSession.Aspect.allCases) { Text($0.rawValue).tag($0) } }
-                } label: { Label(s.aspect.rawValue, systemImage: "aspectratio").font(.subheadline).lineLimit(1) }
+                } label: { Label(s.aspect.rawValue, systemImage: "aspectratio").font(.subheadline).lineLimit(1).foregroundStyle(Color.primary) }
                 .buttonStyle(.bordered).accessibilityIdentifier("aspect")
             } trailing: {
                 Text("\(Int(s.rect.width.rounded()).formatted(.number.grouping(.never))) × \(Int(s.rect.height.rounded()).formatted(.number.grouping(.never)))").font(.footnote.monospacedDigit())
@@ -380,7 +380,7 @@ private struct TextPanel: View {
             HStack(spacing: 8) {
                 Menu {
                     Picker("Font", selection: $s.data.font) { ForEach(Self.families, id: \.self) { Text($0).tag($0) } }
-                } label: { Label(s.data.font, systemImage: "textformat").lineLimit(1).font(.subheadline) }.buttonStyle(.bordered)
+                } label: { Label(s.data.font, systemImage: "textformat").lineLimit(1).font(.subheadline).foregroundStyle(Color.primary) }.buttonStyle(.bordered)
                 Toggle(isOn: $s.data.bold) { Image(systemName: "bold") }.toggleStyle(.button).accessibilityLabel("Bold")
                 Toggle(isOn: $s.data.italic) { Image(systemName: "italic") }.toggleStyle(.button).accessibilityLabel("Italic")
                 Spacer(minLength: 0)

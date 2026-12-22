@@ -389,8 +389,6 @@ final class EditorTests: XCTestCase {
     }
     /// Reports that were checked by hand and are wrong, by screen, kind and label. Anything else fails the test.
     private static let checked: [String: Set<String>] = [
-        // measured on the screenshots: 5.26:1 on the filled button and 5.14:1 on the others, and 4.5:1 is enough
-        "start Contrast failed": ["Open Photo", "Open File", "New Canvas"],
         // these wrap or shrink a little at the largest text size, and testLargeText's screenshots show all of the text
         "layers Text clipped": ["Blend Mode", "Opacity", "Transparency", "Effects", "Background"],
         "crop Text clipped": ["Freeform"],
@@ -402,8 +400,30 @@ final class EditorTests: XCTestCase {
             // the picture itself has whatever colours it has
             if issue.element?.identifier == "canvas" { return true }
             if let e = issue.element, Self.checked["\(screen) \(issue.compactDescription)"]?.contains(e.label) == true { return true }
+            // the audit only estimates contrast and is sometimes wrong, so its reports are measured on the screen; 4.5:1 is the minimum for small text
+            if issue.auditType == .contrast, let e = issue.element, let c = Self.contrast(e.screenshot().image) {
+                print("error: measured \(screen) '\(e.label)' \(String(format: "%.2f", c)):1, \(c >= 4.5 ? "which is enough" : "too low")")
+                if c >= 4.5 { return true }
+            }
             print("error: audit \(screen): \(issue.compactDescription) \(issue.element?.debugDescription.prefix(300).replacingOccurrences(of: "\n", with: " | ") ?? "")")
             return false
         }
+    }
+    /// The contrast between the most common brightness in a picture of some text, its background, and the brightness furthest from it, the text.
+    private static func contrast(_ image: UIImage) -> Double? {
+        guard let cg = image.cgImage, let space = CGColorSpace(name: CGColorSpace.sRGB) else { return nil }
+        let w = cg.width, h = cg.height
+        var px = [UInt8](repeating: 0, count: w * h * 4)
+        let drawn = px.withUnsafeMutableBytes { p -> Bool in
+            guard let c = CGContext(data: p.baseAddress, width: w, height: h, bitsPerComponent: 8, bytesPerRow: w * 4, space: space, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return false }
+            c.draw(cg, in: CGRect(x: 0, y: 0, width: w, height: h))
+            return true
+        }
+        guard drawn, w * h > 100 else { return nil }
+        func linear(_ v: UInt8) -> Double { let s = Double(v) / 255; return s <= 0.04045 ? s / 12.92 : pow((s + 0.055) / 1.055, 2.4) }
+        let light = stride(from: 0, to: px.count, by: 4).map { i in 0.2126 * linear(px[i]) + 0.7152 * linear(px[i + 1]) + 0.0722 * linear(px[i + 2]) }.sorted()
+        // text covers less than half of its frame, so the middle value is background; the outermost 1% may be noise
+        let back = light[light.count / 2], ends = [light[light.count / 100], light[light.count - 1 - light.count / 100]]
+        return ends.map { (max($0, back) + 0.05) / (min($0, back) + 0.05) }.max()
     }
 }
