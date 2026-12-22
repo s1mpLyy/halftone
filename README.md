@@ -43,6 +43,10 @@ npm run dev        # http://localhost:5173
 
 [`ios/`](ios/README.md) holds a native iOS version, written in Swift. It opens and saves the same `.halftone` projects. Open `ios/Halftone.xcodeproj` in Xcode 26 or later to run it.
 
+## Android app
+
+A native Android version, written in Kotlin, is being built in [`android/`](android/README.md). The editing engine is there; the app is not ready yet.
+
 ## Use it as a library
 
 The editing engine is a separate package on npm, [`halftone-editor`](https://www.npmjs.com/package/halftone-editor): open an image, edit layers, apply adjustments and filters, add text and shapes, remove backgrounds, undo, and export, with no UI. `halftone-editor/ops` has the adjustments and filters as plain functions that also run in Node.
