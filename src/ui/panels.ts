@@ -213,7 +213,8 @@ export class HistoryPanel {
     if (!d) return;
     const h = d.history;
     const item = (label: string, i: number) => el('div', { class: 'hist-row' + (i === h.index ? ' active' : '') + (i > h.index ? ' future' : ''), onclick: () => h.jumpTo(i) }, label);
-    this.root.append(item('Opened “' + d.name + '”', 0), ...h.stack.map((c, i) => item(c.label, i + 1)));
+    const startLabel = h.hasTrimmedHistory ? 'Oldest available step' : 'Opened “' + d.name + '”';
+    this.root.append(item(startLabel, 0), ...h.stack.map((c, i) => item(c.label, i + 1)));
     (this.root.querySelector('.active') as HTMLElement | null)?.scrollIntoView({ block: 'nearest' });
   }
 }

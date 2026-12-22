@@ -36,12 +36,17 @@ function sameState(a: DocState, b: DocState): boolean {
 export class History {
   stack: Command[] = [];
   index = 0; // number of applied commands
+  private trimmed = false;
+  get hasTrimmedHistory() { return this.trimmed; }
   constructor(private doc: Doc) {}
 
   push(cmd: Command) {
     this.stack.length = this.index;
     this.stack.push(cmd);
-    if (this.stack.length > MAX) this.stack.shift();
+    if (this.stack.length > MAX) {
+      this.stack.shift();
+      this.trimmed = true;
+    }
     this.index = this.stack.length;
     this.doc.dirty = true;
     this.doc.events.emit('history');
