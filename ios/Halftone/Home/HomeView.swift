@@ -151,7 +151,7 @@ struct HomeView: View {
     private func open(_ u: URL) {
         if let p = library.projects.first(where: { $0.url.standardizedFileURL == u.standardizedFileURL }) { return open(p) }
         load {
-            try await Task.detached {
+            try await Task.detached { () -> (Data?, String) in
                 let scoped = u.startAccessingSecurityScopedResource()
                 defer { if scoped { u.stopAccessingSecurityScopedResource() } }
                 return (try Data(contentsOf: u), u.deletingPathExtension().lastPathComponent)

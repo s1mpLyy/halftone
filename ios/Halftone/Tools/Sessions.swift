@@ -68,7 +68,10 @@ import SwiftUI
 
 @Observable final class FilterSession: Session {
     @ObservationIgnored let type: FilterType
-    @ObservationIgnored private let source: Bitmap, layer: Layer, onMask: Bool, seed = UInt64.random(in: 1...UInt64.max)
+    @ObservationIgnored private let source: Bitmap
+    @ObservationIgnored private let layer: Layer
+    @ObservationIgnored private let onMask: Bool
+    @ObservationIgnored private let seed = UInt64.random(in: 1...UInt64.max)
     @ObservationIgnored private var result: (params: [String: Double], image: Bitmap)?
     @ObservationIgnored private var worker: LatestOnly<([String: Double], Bitmap)>!
     @ObservationIgnored private var comparing = false
@@ -108,8 +111,13 @@ import SwiftUI
     var size: Double
     var strength = 0.5
     private(set) var isEmpty = true
-    @ObservationIgnored private let source: Bitmap, layer: Layer, field: LiquifyField
-    @ObservationIgnored private var worker: LatestOnly<Bitmap>!, last: Pt?, timer: Timer?, steps: [LiquifyField] = []
+    @ObservationIgnored private let source: Bitmap
+    @ObservationIgnored private let layer: Layer
+    @ObservationIgnored private let field: LiquifyField
+    @ObservationIgnored private var worker: LatestOnly<Bitmap>!
+    @ObservationIgnored private var last: Pt?
+    @ObservationIgnored private var timer: Timer?
+    @ObservationIgnored private var steps: [LiquifyField] = []
 
     init?(_ m: EditorModel) {
         if let p = m.doc.paintProblem(.pixels) { m.toast(p); return nil }
@@ -278,7 +286,8 @@ import SwiftUI
 
 @Observable final class TransformEdit: Session {
     @ObservationIgnored private let core: TransformSession
-    @ObservationIgnored private var grab: (kind: Grab, box: TransformSession.Box, points: [Pt], from: Pt)?, queued = false
+    @ObservationIgnored private var grab: (kind: Grab, box: TransformSession.Box, points: [Pt], from: Pt)?
+    @ObservationIgnored private var queued = false
     private enum Grab { case move, rotate, corner(Int), edge(Int), point(Int) }
     var keepProportions = true
     var mode = TransformSession.Mode.free { didSet { core.setMode(mode); show() } }
@@ -387,7 +396,9 @@ import SwiftUI
 // MARK: - text
 
 @Observable final class TextSession: Session {
-    @ObservationIgnored private let layer: Layer, before: DocState, isNew: Bool
+    @ObservationIgnored private let layer: Layer
+    @ObservationIgnored private let before: DocState
+    @ObservationIgnored private let isNew: Bool
     @ObservationIgnored private var from: (Pt, TextData)?
     var data: TextData { didSet { if data != oldValue { draw() } } }
 

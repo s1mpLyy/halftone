@@ -25,16 +25,33 @@ import SwiftUI
     /// The last tool used in each group, shown in the toolbar.
     private(set) var groupTool: [ToolID: ToolID] = [:]
 
-    var fg = RGB.black, bg = RGB.white
-    private var brushes: [ToolID: BrushSettings] = [:], strengths: [ToolID: Double] = [:]
+    var fg = RGB.black
+    var bg = RGB.white
+    private var brushes: [ToolID: BrushSettings] = [:]
+    private var strengths: [ToolID: Double] = [:]
     var toneRange = ToneRange.midtones
-    var aligned = true, settingSource = true
+    var aligned = true
+    var settingSource = true
     /// Tools that look at colours use the whole picture instead of the active layer.
     var sampleAll = false
-    var selectionMode = SelectionMode.new, feather = 0.0, tolerance = 32.0, contiguous = true
-    var gradientStyle = GradientStyle.linear, gradientColors = GradientFill.Colors.foregroundToBackground, gradientReverse = false, fillOpacity = 1.0
-    var shapeFill = true, shapeStroke = false, shapeStrokeColor = RGB.black, shapeStrokeWidth = 6.0, shapeRadius = 0.0, shapeSides = 6, shapeSquare = false
-    var pathOpen = false, autoSelect = false, pickBackground = false
+    var selectionMode = SelectionMode.new
+    var feather = 0.0
+    var tolerance = 32.0
+    var contiguous = true
+    var gradientStyle = GradientStyle.linear
+    var gradientColors = GradientFill.Colors.foregroundToBackground
+    var gradientReverse = false
+    var fillOpacity = 1.0
+    var shapeFill = true
+    var shapeStroke = false
+    var shapeStrokeColor = RGB.black
+    var shapeStrokeWidth = 6.0
+    var shapeRadius = 0.0
+    var shapeSides = 6
+    var shapeSquare = false
+    var pathOpen = false
+    var autoSelect = false
+    var pickBackground = false
     var textStyle: TextData = { var t = TextData(); t.size = 96; return t }()
 
     // MARK: view
@@ -46,8 +63,7 @@ import SwiftUI
     /// Space on the left taken by the iPad's toolbar.
     @ObservationIgnored var sideInset: CGFloat = 0
     var fingerPans: Bool {
-        if session is AdjustSession || session is FilterSession { return false }
-        return session == nil && toolID == .hand
+        session == nil && toolID == .hand
     }
     var showPanel = false
     var sheet: EditorSheet?
@@ -184,7 +200,8 @@ import SwiftUI
 
     var needsSave = false
     @ObservationIgnored private let cache = Project.Cache()
-    @ObservationIgnored private var saveTask: Task<Void, Never>?, timer: Task<Void, Never>?
+    @ObservationIgnored private var saveTask: Task<Void, Never>?
+    @ObservationIgnored private var timer: Task<Void, Never>?
 
     func pictureSettled() { pictureRev += 1 }
 
