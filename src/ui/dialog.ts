@@ -28,7 +28,9 @@ export function dialog(title: string, body: HTMLElement | HTMLElement[], opts: {
   const overlay = el('div', { class: 'dlg-overlay' }, box);
   const onKey = (e: KeyboardEvent) => {
     if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); cancel(); }
-    else if (e.key === 'Enter' && !(e.target instanceof HTMLTextAreaElement) && !(e.target instanceof HTMLSelectElement)) { e.preventDefault(); e.stopPropagation(); ok(); }
+    // Let focused buttons handle Enter natively (Cancel, Close, OK, or a custom action).
+    else if (e.key === 'Enter' && !(e.target instanceof HTMLButtonElement) &&
+      !(e.target instanceof HTMLTextAreaElement) && !(e.target instanceof HTMLSelectElement)) { e.preventDefault(); e.stopPropagation(); ok(); }
     else e.stopPropagation();
   };
   document.addEventListener('keydown', onKey, true);
