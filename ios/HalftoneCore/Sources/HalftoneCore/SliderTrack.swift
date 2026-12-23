@@ -1,18 +1,19 @@
 /// Turns places on a slider (0...1) into values and back. A short stretch around zero all means exactly zero, so it is easy to hit.
 /// The rest of the track is squeezed to make room for it, so no other value is lost.
+/// When zero is an end of the track it is easy to hit already, and the middle of the track stays the middle value.
 public struct SliderTrack: Sendable {
     /// How far zero reaches to each side, as a part of the track.
     static let reach = 0.03
     let range: ClosedRange<Double>
     let curved: Bool
-    /// Where zero is, if the slider has it, and how far it reaches to the left and right.
+    /// Where zero is, if it is between the ends, and how far it reaches to the left and right.
     private let zero: Double?, left: Double, right: Double
 
     /// `curved` spends more of the track on small values.
     public init(_ range: ClosedRange<Double>, curved: Bool = false) {
         self.range = range; self.curved = curved
         let t = -range.lowerBound / (range.upperBound - range.lowerBound)
-        let z = range.contains(0) ? (curved ? t.squareRoot() : t) : nil
+        let z = range.lowerBound < 0 && range.upperBound > 0 ? (curved ? t.squareRoot() : t) : nil
         zero = z
         left = min(Self.reach, (z ?? 0) / 2); right = min(Self.reach, (1 - (z ?? 0)) / 2)
     }

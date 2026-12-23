@@ -6,6 +6,7 @@ import kotlin.math.sqrt
 /**
  * Turns places on a slider (0..1) into values and back. A short stretch around zero all means exactly zero, so it is easy to hit.
  * The rest of the track is squeezed to make room for it, so no other value is lost.
+ * When zero is an end of the track it is easy to hit already, and the middle of the track stays the middle value.
  */
 public class SliderTrack(
     private val range: ClosedFloatingPointRange<Double>,
@@ -13,8 +14,8 @@ public class SliderTrack(
     private val curved: Boolean = false,
 ) {
     private val span = range.endInclusive - range.start
-    /** Where zero is, if the slider has it, and how far it reaches to the left and right. */
-    private val zero = if (0.0 in range) (-range.start / span).let { if (curved) sqrt(it) else it } else null
+    /** Where zero is, if it is between the ends, and how far it reaches to the left and right. */
+    private val zero = if (range.start < 0 && range.endInclusive > 0) (-range.start / span).let { if (curved) sqrt(it) else it } else null
     private val left = min(REACH, (zero ?: 0.0) / 2)
     private val right = min(REACH, (1 - (zero ?: 0.0)) / 2)
 

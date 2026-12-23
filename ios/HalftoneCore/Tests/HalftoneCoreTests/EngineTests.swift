@@ -31,12 +31,13 @@ final class EngineTests: XCTestCase {
                 let v = range.lowerBound + (range.upperBound - range.lowerBound) * Double(i) / 1000
                 XCTAssertEqual(t.value(at: t.place(of: v)), v, accuracy: 1e-9, "\(range)")
             }
-            guard range.contains(0) else { continue }
+            guard range.lowerBound < 0 else { continue }
             let zero = t.place(of: 0)
             for d in [-0.029, -0.01, 0, 0.01, 0.029] { XCTAssertEqual(t.value(at: zero + d), 0, "\(range) \(d)") }
             XCTAssertGreaterThan(t.value(at: zero + 0.04), 0)
         }
         XCTAssertEqual(SliderTrack(-100...100).place(of: 0), 0.5)
+        XCTAssertEqual(SliderTrack(0...1).value(at: 0.5), 0.5)
     }
 
     /// Every command must be undone and redone exactly.

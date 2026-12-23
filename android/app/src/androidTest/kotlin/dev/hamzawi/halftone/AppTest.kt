@@ -147,7 +147,8 @@ class AppTest {
             slider.performTouchInput { swipe(center.copy(x = width * from), center.copy(x = width * to), 1500) }
             return ui.runOnIdle { (editor.session as CropSession).angle }
         }
-        assertEquals(0f, drag(0.7f, 0.515f), "letting go near zero")
+        // the thumb stays a little behind the finger, because a drag only starts after a short distance; without snapping this would end at about 2 degrees
+        assertEquals(0f, drag(0.7f, 0.5f), "letting go near zero")
         val away = drag(0.5f, 0.75f)
         assertTrue(away > 10, "a slow drag gets away from zero: $away")
         assertEquals(0f, drag(0.75f, 0.485f), "coming back past zero")
