@@ -25,6 +25,7 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import dev.hamzawi.halftone.core.LayerKind
+import dev.hamzawi.halftone.core.SliderTrack
 import dev.hamzawi.halftone.editor.AdjustSession
 import dev.hamzawi.halftone.editor.CropSession
 import dev.hamzawi.halftone.editor.EditorModel
@@ -253,7 +254,7 @@ class AppTest {
 
     @Test fun keepsProjects() {
         openStarter("Make Colors Pop")
-        slide("Vibrance", 0.9f)
+        slide("Vibrance", SliderTrack(-100.0..100.0).place(80.0).toFloat())
         finishEdit()
         press("Back")
         wait("the home page") { app.editor == null && !app.loading }
