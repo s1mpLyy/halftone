@@ -47,7 +47,7 @@ public object Project {
                 "name" to p.name, "kind" to p.kind.id, "x" to p.x, "y" to p.y, "visible" to p.visible, "opacity" to p.opacity, "blend" to p.blend.id,
                 "locked" to p.locked, "lockAlpha" to p.lockAlpha, "clip" to p.clip, "maskEnabled" to p.maskEnabled, "expanded" to p.expanded,
                 "text" to p.text?.let(::json), "shape" to p.shape?.let(::json), "adjust" to p.adjust?.let(::json), "styles" to p.styles?.let(::json),
-            )
+            ) + (p.preset?.let { mapOf("preset" to mapOf("id" to it.id, "amount" to it.amount)) } ?: emptyMap())
             return Snapshot.Node(json, if (p.kind == LayerKind.RASTER || p.kind == LayerKind.TEXT) image("${l.id}") { p.bitmap?.copy() } else null, p.mask?.let { m -> image("${l.id}m") { m.bitmap() } }, l.children.map(::node))
         }
         return Snapshot(
@@ -98,6 +98,7 @@ public object Project {
                 locked = bool(j["locked"]), lockAlpha = bool(j["lockAlpha"]), clip = bool(j["clip"]), maskEnabled = bool(j["maskEnabled"], true), expanded = bool(j["expanded"], true),
                 mask = (j["mask"] as? Bitmap)?.alphaMask()?.let { if (it.w == w && it.h == h) it else it.crop(d.bounds) },
                 text = (j["text"] as? Json)?.let(::text), shape = (j["shape"] as? Json)?.let(::shape), adjust = (j["adjust"] as? Json)?.let(::adjust), styles = (j["styles"] as? Json)?.let(::styles),
+                preset = (j["preset"] as? Json)?.let { m -> (m["id"] as? String)?.let { PresetMark(it, (num(m["amount"]) ?: 1.0).coerceIn(0.0, 2.0)) } },
             )
             l.children = list(j["children"]).filterIsInstance<Json>().map(::layer)
             if (kind == LayerKind.SHAPE || (kind == LayerKind.TEXT && bitmap == null)) d.renderVector(l)
@@ -111,10 +112,10 @@ public object Project {
 
     // values
 
-    private fun num(v: Any?): Double? = (v as? Double)?.takeIf { it.isFinite() }
+    internal fun num(v: Any?): Double? = (v as? Double)?.takeIf { it.isFinite() }
     private fun int(v: Any?): Int? = num(v)?.takeIf { abs(it) < 1e9 }?.roundInt()
     private fun bool(v: Any?, def: Boolean = false) = v as? Boolean ?: def
-    private fun list(v: Any?) = v as? List<*> ?: emptyList<Any?>()
+    internal fun list(v: Any?) = v as? List<*> ?: emptyList<Any?>()
 
     private fun json(t: TextData) = mapOf(
         "text" to t.text, "font" to t.font, "size" to t.size, "color" to t.color, "bold" to t.bold, "italic" to t.italic, "align" to t.align.id,
@@ -140,11 +141,11 @@ public object Project {
         },
         bool(j["closed"]), j["fill"] as? String, j["stroke"] as? String, num(j["strokeWidth"]) ?: 0.0,
     )
-    private fun json(a: Adjustment): Map<String, Any?> {
+    internal fun json(a: Adjustment): Map<String, Any?> {
         val curves = if (a.type == AdjustType.CURVES) mapOf("channel" to "rgb") + a.curves.mapValues { (_, v) -> v.map { listOf(it.x, it.y) } } else emptyMap()
         return mapOf("type" to a.type.id, "params" to a.values + curves)
     }
-    private fun adjust(j: Json): Adjustment? {
+    internal fun adjust(j: Json): Adjustment? {
         val t = AdjustType.of(j["type"] as? String) ?: return null
         val p = j["params"] as? Json ?: emptyMap<Any, Any>()
         var a = Adjustment(t)

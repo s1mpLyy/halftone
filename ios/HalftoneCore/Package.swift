@@ -9,7 +9,7 @@ let package = Package(
     products: [.library(name: "HalftoneCore", targets: ["HalftoneCore"])],
     targets: [
         // Pixel loops are far too slow without the optimizer, so Debug builds use it here too.
-        .target(name: "HalftoneCore", swiftSettings: [.unsafeFlags(["-O"], .when(configuration: .debug))]),
+        .target(name: "HalftoneCore", resources: [.process("Resources")], swiftSettings: [.unsafeFlags(["-O"], .when(configuration: .debug))]),
         .testTarget(name: "HalftoneCoreTests", dependencies: ["HalftoneCore"], resources: [.copy("Fixtures")]),
     ]
 )

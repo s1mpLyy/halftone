@@ -123,7 +123,7 @@ import SwiftUI
     func finishSession(apply: Bool) {
         guard let s = session else { return }
         if apply { s.apply() } else { s.cancel() }
-        if apply, s is AdjustSession { LayersTip.adjusted.sendDonation() }
+        if apply, s is AdjustSession || s is PresetSession { LayersTip.adjusted.sendDonation() }
         withAnimation(.snappy) { session = nil }
         rev += 1
         canvas.refreshOverlay()

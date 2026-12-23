@@ -135,6 +135,8 @@ public final class Mask: @unchecked Sendable {
     }
     public func alphaBounds(threshold: UInt8 = 0) -> IntRect? { boundsOf(w: w, h: h) { px[$0] > threshold } }
     public var isEmpty: Bool { alphaBounds() == nil }
+    /// Hides nothing.
+    public var isFull: Bool { !(0..<(w * h)).contains { px[$0] != 255 } }
 
     /// Same mask as a solid-colour bitmap (used to save masks and preview them).
     public func bitmap(_ c: RGB = .black) -> Bitmap {

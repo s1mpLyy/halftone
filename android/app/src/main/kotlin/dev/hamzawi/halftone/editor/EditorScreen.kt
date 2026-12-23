@@ -177,6 +177,7 @@ private fun ToolStrip(m: EditorModel) = Row(Modifier.padding(8.dp), Arrangement.
         Modifier.weight(1f).clip(MaterialTheme.shapes.large).clickable(role = Role.Button, onClick = f).padding(vertical = 10.dp).semantics(mergeDescendants = true) {},
         Arrangement.spacedBy(4.dp), Alignment.CenterHorizontally,
     ) { Symbol(icon); Text(label, style = MaterialTheme.typography.labelMedium) }
+    tool("Presets", R.drawable.ic_presets) { m.openPresets() }
     tool("Adjust", R.drawable.ic_adjust) { m.showLayers = false; m.sheet = Sheet.ADJUST }
     tool("Filters", R.drawable.ic_filters) { m.sheet = Sheet.FILTERS }
     tool("Crop", R.drawable.ic_crop) { m.begin { CropSession(m) } }
@@ -205,13 +206,17 @@ private val adjustments = listOf(
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun <T> ChoiceSheet(m: EditorModel, sections: List<Pair<String, List<T>>>, label: (T) -> String, icon: (T) -> Int, choose: (T) -> Unit) = ModalBottomSheet({ m.sheet = null }) {
+private fun <T> ChoiceSheet(m: EditorModel, sections: List<Pair<String, List<T>>>, label: (T) -> String, icon: (T) -> Int, choose: (T) -> Unit, more: @Composable () -> Unit = {}) = ModalBottomSheet({ m.sheet = null }) {
     Column(Modifier.verticalScroll(rememberScrollState()).navigationBarsPadding()) {
         for ((title, items) in sections) {
             Text(title, Modifier.padding(16.dp, 12.dp, 16.dp, 4.dp).semantics { heading() }, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
             for (i in items) ListItem({ choose(i) }, leadingContent = { Symbol(icon(i)) }, colors = ListItemDefaults.colors(containerColor = Color.Transparent)) { Text(label(i)) }
         }
+        more()
     }
 }
-@Composable private fun AdjustSheet(m: EditorModel) = ChoiceSheet(m, adjustments, { it.label }, { it.icon }, m::adjust)
+@Composable private fun AdjustSheet(m: EditorModel) = ChoiceSheet(m, adjustments, { it.label }, { it.icon }, m::adjust) {
+    HorizontalDivider(Modifier.padding(vertical = 8.dp))
+    ListItem(m::savePreset, leadingContent = { Symbol(R.drawable.ic_presets) }, colors = ListItemDefaults.colors(containerColor = Color.Transparent)) { Text("Save as Preset") }
+}
 @Composable private fun FilterSheet(m: EditorModel) = ChoiceSheet(m, FilterType.entries.groupBy { it.group }.toList(), { it.label }, { if (it.group == "Blur") R.drawable.ic_blur else if (it.group == "Sharpen") R.drawable.ic_sparkle else R.drawable.ic_filters }, m::filter)

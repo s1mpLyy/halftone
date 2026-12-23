@@ -2,10 +2,10 @@ name: Android
 
 on:
   pull_request:
-    paths: ['android/**', 'ios/HalftoneCore/Tests/HalftoneCoreTests/Fixtures/**', '.github/workflows/android.yml']
+    paths: ['android/**', 'ios/HalftoneCore/Tests/HalftoneCoreTests/Fixtures/**', 'ios/HalftoneCore/Sources/HalftoneCore/Resources/**', '.github/workflows/android.yml']
   push:
     branches: [main]
-    paths: ['android/**', 'ios/HalftoneCore/Tests/HalftoneCoreTests/Fixtures/**', '.github/workflows/android.yml']
+    paths: ['android/**', 'ios/HalftoneCore/Tests/HalftoneCoreTests/Fixtures/**', 'ios/HalftoneCore/Sources/HalftoneCore/Resources/**', '.github/workflows/android.yml']
   workflow_dispatch:
 
 # Pull requests from forks run this, so the token stays read-only and no secrets are used.

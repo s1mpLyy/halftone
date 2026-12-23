@@ -1,0 +1,166 @@
+{
+  "format": "halftone-presets",
+  "version": 1,
+  "groups": [
+    { "name": "Everyday", "presets": [
+      { "id": "bright-clean", "name": "Bright & Clean", "steps": [
+        {"type":"curves","params":{"rgb":[[0,0],[60,72],[128,150],[200,218],[255,255]]}},
+        {"type":"vibrance","params":{"vibrance":18,"saturation":0}}
+      ] },
+      { "id": "crisp", "name": "Crisp", "steps": [
+        {"type":"curves","params":{"rgb":[[0,0],[64,54],[128,132],[192,206],[255,255]]}},
+        {"type":"vibrance","params":{"vibrance":14,"saturation":0}}
+      ] },
+      { "id": "vivid", "name": "Vivid", "steps": [
+        {"type":"curves","params":{"rgb":[[0,0],[64,58],[128,132],[192,202],[255,255]]}},
+        {"type":"vibrance","params":{"vibrance":48,"saturation":8}}
+      ] },
+      { "id": "warm-up", "name": "Warm Up", "steps": [
+        {"type":"curves","params":{"rgb":[[0,0],[128,134],[255,255]]}},
+        {"type":"colorBalance","params":{"mCR":14,"mYB":-18,"hCR":6,"hYB":-10}},
+        {"type":"vibrance","params":{"vibrance":10,"saturation":0}}
+      ] },
+      { "id": "cool-down", "name": "Cool Down", "steps": [
+        {"type":"curves","params":{"rgb":[[0,0],[128,132],[255,255]]}},
+        {"type":"colorBalance","params":{"sCR":-4,"sYB":6,"mCR":-12,"mYB":16,"hCR":-4,"hYB":8}},
+        {"type":"vibrance","params":{"vibrance":6,"saturation":0}}
+      ] },
+      { "id": "rescue-shadows", "name": "Lift Shadows", "steps": [
+        {"type":"curves","params":{"rgb":[[0,4],[40,62],[96,122],[176,190],[255,255]]}},
+        {"type":"vibrance","params":{"vibrance":12,"saturation":0}}
+      ] }
+    ] },
+    { "name": "Portrait", "presets": [
+      { "id": "soft-skin", "name": "Soft Portrait", "steps": [
+        {"type":"curves","params":{"rgb":[[0,10],[64,74],[128,144],[200,214],[255,250]]}},
+        {"type":"colorBalance","params":{"mCR":6,"mYB":-4}},
+        {"type":"vibrance","params":{"vibrance":-10,"saturation":0}}
+      ] },
+      { "id": "healthy-glow", "name": "Healthy Glow", "steps": [
+        {"type":"curves","params":{"rgb":[[0,0],[64,68],[128,142],[200,214],[255,255]]}},
+        {"type":"colorBalance","params":{"mCR":12,"mMG":-2,"mYB":-10,"hCR":8,"hYB":-8}},
+        {"type":"vibrance","params":{"vibrance":12,"saturation":0}}
+      ] },
+      { "id": "studio", "name": "Studio", "steps": [
+        {"type":"curves","params":{"rgb":[[0,0],[48,38],[128,134],[200,214],[255,255]]}},
+        {"type":"vibrance","params":{"vibrance":-14,"saturation":0}}
+      ] },
+      { "id": "rosy", "name": "Rosy", "steps": [
+        {"type":"curves","params":{"rgb":[[0,8],[128,140],[255,252]]}},
+        {"type":"colorBalance","params":{"sCR":4,"sMG":-4,"sYB":4,"mCR":12,"mMG":-10,"mYB":2,"hCR":6,"hMG":-4,"hYB":2}},
+        {"type":"vibrance","params":{"vibrance":-4,"saturation":0}}
+      ] },
+      { "id": "matte-portrait", "name": "Matte", "steps": [
+        {"type":"curves","params":{"rgb":[[0,30],[64,72],[128,132],[200,204],[255,240]]}},
+        {"type":"colorBalance","params":{"sCR":2,"sYB":4,"mCR":6,"mYB":-6}},
+        {"type":"vibrance","params":{"vibrance":-18,"saturation":0}}
+      ] }
+    ] },
+    { "name": "Film", "presets": [
+      { "id": "faded-print", "name": "Faded Print", "steps": [
+        {"type":"curves","params":{"rgb":[[0,36],[64,78],[128,134],[192,194],[255,232]],"r":[[0,4],[128,132],[255,255]],"b":[[0,12],[128,126],[255,238]]}},
+        {"type":"vibrance","params":{"vibrance":-22,"saturation":0}}
+      ] },
+      { "id": "sunny-roll", "name": "Sunny Roll", "steps": [
+        {"type":"curves","params":{"rgb":[[0,12],[64,64],[128,140],[200,216],[255,250]],"r":[[0,0],[128,136],[255,255]],"b":[[0,10],[128,118],[255,236]]}},
+        {"type":"vibrance","params":{"vibrance":16,"saturation":0}}
+      ] },
+      { "id": "cool-roll", "name": "Cool Roll", "steps": [
+        {"type":"curves","params":{"rgb":[[0,16],[64,66],[128,132],[200,208],[255,248]],"r":[[0,0],[128,120],[255,250]],"g":[[0,4],[128,132],[255,253]],"b":[[0,14],[128,134],[255,250]]}},
+        {"type":"vibrance","params":{"vibrance":-6,"saturation":0}}
+      ] },
+      { "id": "slide-film", "name": "Slide", "steps": [
+        {"type":"curves","params":{"rgb":[[0,0],[56,38],[128,128],[196,214],[255,255]]}},
+        {"type":"colorBalance","params":{"sCR":-6,"sYB":8,"hCR":6,"hYB":-8}},
+        {"type":"vibrance","params":{"vibrance":34,"saturation":4}}
+      ] },
+      { "id": "seventies", "name": "Seventies", "steps": [
+        {"type":"curves","params":{"rgb":[[0,26],[72,78],[128,136],[200,206],[255,238]],"r":[[0,10],[128,142],[255,255]],"g":[[0,4],[128,128],[255,246]],"b":[[0,18],[128,108],[255,206]]}},
+        {"type":"vibrance","params":{"vibrance":-16,"saturation":0}}
+      ] },
+      { "id": "cross-process", "name": "Cross Process", "steps": [
+        {"type":"curves","params":{"r":[[0,0],[64,46],[128,134],[192,218],[255,255]],"g":[[0,0],[64,58],[128,136],[192,212],[255,255]],"b":[[0,38],[128,124],[255,212]]}},
+        {"type":"vibrance","params":{"vibrance":8,"saturation":0}}
+      ] }
+    ] },
+    { "name": "Cinematic", "presets": [
+      { "id": "teal-orange", "name": "Teal & Orange", "steps": [
+        {"type":"curves","params":{"rgb":[[0,4],[56,46],[128,128],[200,210],[255,250]]}},
+        {"type":"colorBalance","params":{"sCR":-28,"sMG":4,"sYB":22,"mCR":4,"mYB":-4,"hCR":24,"hYB":-26}},
+        {"type":"vibrance","params":{"vibrance":12,"saturation":0}}
+      ] },
+      { "id": "night-blue", "name": "Night Blue", "steps": [
+        {"type":"curves","params":{"rgb":[[0,4],[64,46],[128,104],[200,184],[255,236]]}},
+        {"type":"colorBalance","params":{"sCR":-16,"sYB":26,"mCR":-20,"mMG":-2,"mYB":28,"hCR":-6,"hYB":14}},
+        {"type":"vibrance","params":{"vibrance":-20,"saturation":0}}
+      ] },
+      { "id": "desert", "name": "Desert", "steps": [
+        {"type":"curves","params":{"rgb":[[0,10],[64,60],[128,134],[200,212],[255,248]]}},
+        {"type":"colorBalance","params":{"sCR":10,"sYB":-14,"mCR":20,"mMG":2,"mYB":-28,"hCR":12,"hYB":-20}},
+        {"type":"vibrance","params":{"vibrance":-16,"saturation":0}}
+      ] },
+      { "id": "silver-screen", "name": "Silver Screen", "steps": [
+        {"type":"curves","params":{"rgb":[[0,0],[56,36],[128,130],[196,216],[255,252]]}},
+        {"type":"vibrance","params":{"vibrance":-20,"saturation":-34}}
+      ] },
+      { "id": "neon-night", "name": "Neon Night", "steps": [
+        {"type":"curves","params":{"rgb":[[0,8],[64,54],[128,130],[200,212],[255,255]]}},
+        {"type":"colorBalance","params":{"sCR":-14,"sMG":-10,"sYB":34,"mCR":14,"mMG":-18,"mYB":18,"hCR":14,"hMG":-10,"hYB":8}},
+        {"type":"vibrance","params":{"vibrance":30,"saturation":0}}
+      ] }
+    ] },
+    { "name": "Outdoors", "presets": [
+      { "id": "golden-hour", "name": "Golden Hour", "steps": [
+        {"type":"curves","params":{"rgb":[[0,4],[64,64],[128,138],[200,214],[255,252]]}},
+        {"type":"colorBalance","params":{"sCR":6,"sYB":-10,"mCR":20,"mMG":2,"mYB":-26,"hCR":18,"hMG":2,"hYB":-28}},
+        {"type":"vibrance","params":{"vibrance":18,"saturation":0}}
+      ] },
+      { "id": "forest", "name": "Forest", "steps": [
+        {"type":"curves","params":{"rgb":[[0,8],[64,56],[128,126],[200,204],[255,250]]}},
+        {"type":"colorBalance","params":{"sCR":-8,"sMG":8,"sYB":-4,"mCR":-6,"mMG":8,"mYB":-10,"hCR":4,"hYB":-8}},
+        {"type":"vibrance","params":{"vibrance":8,"saturation":0}}
+      ] },
+      { "id": "big-sky", "name": "Big Sky", "steps": [
+        {"type":"curves","params":{"rgb":[[0,0],[64,56],[128,126],[192,198],[255,252]]}},
+        {"type":"colorBalance","params":{"sCR":-4,"sYB":8,"mCR":-10,"mYB":12,"hCR":-4,"hYB":6}},
+        {"type":"vibrance","params":{"vibrance":36,"saturation":0}}
+      ] },
+      { "id": "autumn", "name": "Autumn", "steps": [
+        {"type":"curves","params":{"rgb":[[0,6],[64,58],[128,130],[200,206],[255,250]]}},
+        {"type":"colorBalance","params":{"sCR":10,"sMG":-2,"sYB":-8,"mCR":22,"mMG":-4,"mYB":-20,"hCR":10,"hYB":-12}},
+        {"type":"vibrance","params":{"vibrance":24,"saturation":0}}
+      ] },
+      { "id": "misty", "name": "Misty", "steps": [
+        {"type":"curves","params":{"rgb":[[0,40],[64,92],[128,146],[200,204],[255,244]]}},
+        {"type":"colorBalance","params":{"sCR":-4,"sYB":6,"mCR":-6,"mYB":8}},
+        {"type":"vibrance","params":{"vibrance":-26,"saturation":0}}
+      ] }
+    ] },
+    { "name": "Black & White", "presets": [
+      { "id": "bw-classic", "name": "Classic", "steps": [
+        {"type":"blackWhite","params":{"reds":45,"yellows":65,"greens":45,"cyans":50,"blues":25,"magentas":60}},
+        {"type":"curves","params":{"rgb":[[0,0],[64,58],[128,130],[192,200],[255,255]]}}
+      ] },
+      { "id": "bw-bold", "name": "Bold", "steps": [
+        {"type":"blackWhite","params":{"reds":60,"yellows":75,"greens":30,"cyans":20,"blues":5,"magentas":60}},
+        {"type":"curves","params":{"rgb":[[0,0],[64,36],[128,130],[192,220],[255,255]]}}
+      ] },
+      { "id": "bw-soft", "name": "Soft", "steps": [
+        {"type":"blackWhite","params":{"reds":55,"yellows":65,"greens":50,"cyans":55,"blues":40,"magentas":65}},
+        {"type":"curves","params":{"rgb":[[0,24],[64,82],[128,142],[200,206],[255,244]]}}
+      ] },
+      { "id": "bw-dark-sky", "name": "Dark Sky", "steps": [
+        {"type":"blackWhite","params":{"reds":75,"yellows":80,"greens":35,"cyans":-10,"blues":-35,"magentas":40}},
+        {"type":"curves","params":{"rgb":[[0,0],[64,52],[128,126],[192,204],[255,255]]}}
+      ] },
+      { "id": "bw-sepia", "name": "Sepia", "steps": [
+        {"type":"blackWhite","params":{"reds":45,"yellows":65,"greens":45,"cyans":50,"blues":25,"magentas":60}},
+        {"type":"curves","params":{"rgb":[[0,14],[128,136],[255,246]],"r":[[0,6],[128,146],[255,255]],"g":[[0,2],[128,128],[255,242]],"b":[[0,0],[128,102],[255,212]]}}
+      ] },
+      { "id": "bw-cool", "name": "Cold Tone", "steps": [
+        {"type":"blackWhite","params":{"reds":45,"yellows":65,"greens":45,"cyans":50,"blues":25,"magentas":60}},
+        {"type":"curves","params":{"rgb":[[0,8],[64,58],[128,130],[255,250]],"r":[[0,0],[128,120],[255,250]],"g":[[0,2],[128,128],[255,254]],"b":[[0,10],[128,138],[255,255]]}}
+      ] }
+    ] }
+  ]
+}

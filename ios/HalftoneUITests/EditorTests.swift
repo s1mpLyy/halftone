@@ -153,9 +153,9 @@ final class EditorTests: XCTestCase {
         openSample()
         shot("02 Editor")
         // what most people need first is in sight, in this order
-        let first = ["Adjust", "Filters", "Crop", "tool-spotHeal", "tool-text"].map { find($0).frame }
+        let first = ["Presets", "Adjust", "Filters", "Crop", "tool-spotHeal", "tool-text"].map { find($0).frame }
         for (a, b) in zip(first, first.dropFirst()) { XCTAssertTrue(a.maxX <= b.minX || a.maxY <= b.minY) }
-        if UIDevice.current.userInterfaceIdiom == .phone { XCTAssertTrue(first[0].minX >= 0 && first[2].maxX <= find("colors").frame.minX, "Adjust, Filters and Crop should be in sight without scrolling") }
+        if UIDevice.current.userInterfaceIdiom == .phone { XCTAssertTrue(first[0].minX >= 0 && first[3].maxX <= find("colors").frame.minX, "Presets, Adjust, Filters and Crop should be in sight without scrolling") }
         XCTAssertFalse(app.buttons["Undo"].isEnabled)
         tool("brush")
         at(0.35, 0.4).press(forDuration: 0.15, thenDragTo: at(0.65, 0.45))
@@ -236,6 +236,67 @@ final class EditorTests: XCTestCase {
         app.buttons["Done"].tap()
         sleep(1)
         shot("12 Cropped")
+    }
+
+    /// Trying ready-made looks, changing the strength, and saving settings for other photos.
+    func testPresets() {
+        openSample("coffee")
+        tap("Presets")
+        XCTAssertTrue(find("preset-vivid").waitForExistence(timeout: 5))
+        sleep(1)
+        shot("60 Presets")
+        tap("preset-vivid")
+        XCTAssertEqual(app.sliders["Strength"].value as? String, "100%")
+        app.sliders["Strength"].adjust(toNormalizedSliderPosition: 0.8)
+        XCTAssertNotEqual(app.sliders["Strength"].value as? String, "100%")
+        tap("group-Film")
+        tap("preset-faded-print")
+        XCTAssertEqual(app.sliders["Strength"].value as? String, "100%", "a new look starts at full strength")
+        sleep(1)
+        shot("61 Faded Print")
+        app.buttons["Done"].firstMatch.tap()
+
+        // the next preset takes the place of the last one
+        tap("Presets")
+        XCTAssertTrue(find("preset-faded-print").waitForExistence(timeout: 5), "the preset in use should be in sight")
+        XCTAssertTrue(find("preset-faded-print").isSelected)
+        tap("preset-sunny-roll")
+        app.buttons["Done"].firstMatch.tap()
+        app.buttons["Layers"].firstMatch.tap()
+        XCTAssertTrue(find("layer-Sunny Roll: Curves").waitForExistence(timeout: 5))
+        XCTAssertFalse(find("layer-Faded Print: Curves").exists)
+        shot("62 Preset Layers")
+        closePanel()
+
+        tap("Adjust")
+        app.buttons["Save as Preset…"].firstMatch.tap()
+        XCTAssertTrue(find("preset-name").waitForExistence(timeout: 5))
+        find("preset-name").tap()
+        find("preset-name").typeText("Cafe")
+        sleep(1)
+        shot("63 New Preset")
+        app.buttons["Save"].firstMatch.tap()
+        let mine = app.buttons["Cafe"].firstMatch
+        XCTAssertTrue(mine.waitForExistence(timeout: 5))
+        XCTAssertTrue(mine.isSelected)
+        sleep(1)
+        shot("64 Yours")
+        app.buttons["Done"].firstMatch.tap()
+        app.buttons["Back"].firstMatch.tap()
+        XCTAssertTrue(app.navigationBars["Halftone"].waitForExistence(timeout: 20))
+
+        openSample("cat")
+        tap("Presets")
+        tap("group-Yours")
+        mine.tap()
+        XCTAssertTrue(app.sliders["Strength"].waitForExistence(timeout: 5), "a saved preset should work on another photo")
+        sleep(1)
+        shot("65 Yours on Another Photo")
+        mine.press(forDuration: 1.2)
+        app.buttons["Delete"].firstMatch.tap()
+        XCTAssertTrue(mine.waitForNonExistence(timeout: 5))
+        app.buttons["Cancel"].firstMatch.tap()
+        XCTAssertFalse(app.buttons["Undo"].isEnabled, "cancelling leaves nothing behind")
     }
 
     /// A finger that lets go near zero leaves the slider at zero, and one that keeps going gets away from it.
@@ -399,6 +460,11 @@ final class EditorTests: XCTestCase {
         sleep(1)
         try audit("layers")
         closePanel()
+        tap("Presets")
+        sleep(1)
+        tap("preset-crisp")
+        try audit("presets")
+        app.buttons["Cancel"].firstMatch.tap()
         tap("Crop")
         sleep(1)
         try audit("crop")

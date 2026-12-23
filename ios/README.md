@@ -17,7 +17,7 @@ To run it on your own device, open the Halftone target's **Signing & Capabilitie
 | `Halftone/App` | App start, colours and the tips |
 | `Halftone/Home` | The project gallery, the start screen for new people and the Tool Guide |
 | `Halftone/Canvas` | Drawing, zooming and touch handling |
-| `Halftone/Tools` | One small class per tool, and the edits that have their own controls (crop, transform, text, adjustments, filters, liquify). `ToolID.sections` sets the order of the toolbar, the Tool Guide and the Tools menu |
+| `Halftone/Tools` | One small class per tool, and the edits that have their own controls (crop, transform, text, presets, adjustments, filters, liquify). `ToolID.sections` sets the order of the toolbar, the Tool Guide and the Tools menu |
 | `Halftone/Editor` | Toolbar, options, layers panel, menus and sheets |
 | `Halftone/IO` | Importing and exporting images, and subject detection with Apple's Vision framework |
 | `HalftoneUITests/` | Tests that use the app and take screenshots |
@@ -31,9 +31,14 @@ To run it on your own device, open the Halftone target's **Signing & Capabilitie
 | Two-finger tap, three-finger tap | Undo, redo |
 | Touch and hold a tool with a small triangle | Shows the tools that share its place |
 | Touch and hold the picture during an adjustment or filter | Shows it without the change |
+| Touch and hold one of your own presets | Renames or deletes it |
 | Touch and hold a layer | Shows the commands for that layer |
 
 With a keyboard, the tool and menu shortcuts are the usual ones (B for brush, V for move, Command-Z to undo). On iPad they are all listed in the menu bar.
+
+## Presets
+
+A preset is a list of adjustments. Using one adds them as layers on top of the picture, so every setting can still be changed, and the project remembers which preset it was. The ready-made ones are in `HalftoneCore/Sources/HalftoneCore/Resources/presets.json`, which the Android app reads too. The adjustments are written the way `.halftone` files write them. The presets people save are in the same format, in the app's Application Support folder.
 
 ## Projects and files
 

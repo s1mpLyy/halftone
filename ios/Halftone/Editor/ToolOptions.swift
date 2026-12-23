@@ -180,9 +180,10 @@ struct SessionPanel: View {
     @Environment(\.verticalSizeClass) private var height
     var body: some View {
         VStack(spacing: 12) {
-            if height == .regular, session is AdjustSession || session is FilterSession { TipView(compare).editorTip(card: false) }
+            if height == .regular, session is AdjustSession || session is FilterSession || session is PresetSession { TipView(compare).editorTip(card: false) }
             switch session {
             case let s as AdjustSession: AdjustPanel(s: s)
+            case let s as PresetSession: PresetPanel(s: s)
             case let s as FilterSession: FilterPanel(s: s)
             case let s as LiquifySession: LiquifyPanel(s: s)
             case let s as CropSession: CropPanel(s: s)

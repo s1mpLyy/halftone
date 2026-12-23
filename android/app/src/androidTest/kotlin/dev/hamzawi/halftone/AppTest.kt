@@ -15,7 +15,9 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextReplacement
@@ -25,10 +27,13 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import dev.hamzawi.halftone.core.LayerKind
+import dev.hamzawi.halftone.core.PresetMark
 import dev.hamzawi.halftone.core.SliderTrack
+import dev.hamzawi.halftone.core.presetMark
 import dev.hamzawi.halftone.editor.AdjustSession
 import dev.hamzawi.halftone.editor.CropSession
 import dev.hamzawi.halftone.editor.EditorModel
+import dev.hamzawi.halftone.editor.PresetSession
 import dev.hamzawi.halftone.io.ExportFormat
 import dev.hamzawi.halftone.io.Exporter
 import dev.hamzawi.halftone.io.Importer
@@ -57,6 +62,7 @@ class AppTest {
     private val fresh = object : ExternalResource() {
         override fun before() {
             File(context.filesDir, "projects").deleteRecursively()
+            File(context.filesDir, "presets.json").delete()
             context.getSharedPreferences("settings", 0).edit().clear().commit()
         }
         /** The last test's project may still be saving. */
@@ -105,6 +111,58 @@ class AppTest {
         ui.runOnIdle { assertEquals(-40.0, (editor.session as AdjustSession).adjust["saturation"]) }
         press("Cancel")
         ui.runOnIdle { assertEquals(0.0, editor.doc.layers[1].adjust!!["saturation"]) }
+    }
+
+    /** Trying ready-made looks, changing the strength, and saving settings for other photos. */
+    @Test fun presets() {
+        fun session() = editor.session as PresetSession
+        fun group(name: String) { ui.onNodeWithTag("preset-groups").performScrollToNode(hasText(name)); tap(name) }
+        fun choose(name: String) { ui.onNodeWithTag("presets").performScrollToNode(hasText(name)); tap(name) }
+        openStarter("Make Colors Pop")
+        press("Cancel")
+        tap("Presets")
+        wait("the small pictures") { session().thumbs.size > 30 }
+        screenshot("presets")
+        tap("Vivid")
+        slide("Strength", 0.8f)
+        ui.runOnIdle { assertEquals(1.6, editor.doc.presetMark!!.amount, 1e-3) }
+        group("Film")
+        choose("Faded Print")
+        ui.runOnIdle { assertEquals(PresetMark("faded-print", 1.0), editor.doc.presetMark, "a new look starts at full strength") }
+        screenshot("preset-film")
+        finishEdit()
+        // the next preset takes the place of the last one
+        tap("Presets")
+        ui.onNodeWithText("Faded Print").assertIsDisplayed()
+        choose("Sunny Roll")
+        finishEdit()
+        ui.runOnIdle { assertEquals(listOf("Background", "Sunny Roll: Curves", "Sunny Roll: Vibrance"), editor.doc.layers.map { it.name }) }
+
+        tap("Adjust")
+        ui.onNodeWithText("Save as Preset").performScrollTo().performClick()
+        ui.onNode(hasSetTextAction()).performTextReplacement("Cafe")
+        screenshot("preset-save")
+        tap("Save")
+        ui.runOnIdle { assertEquals("Cafe", session().current?.name); assertEquals(3, editor.doc.layers.size) }
+        wait("the small picture") { session().current!!.id in session().thumbs }
+        screenshot("preset-yours")
+        finishEdit()
+        press("Back")
+        wait("the home page") { app.editor == null && !app.loading }
+
+        // on another photo, after closing the first one
+        openStarter("Crop and Straighten")
+        press("Cancel")
+        tap("Presets")
+        group("Yours")
+        choose("Cafe")
+        ui.runOnIdle { assertEquals(listOf("Background", "Cafe: Curves", "Cafe: Vibrance"), editor.doc.layers.map { it.name }) }
+        screenshot("preset-another-photo")
+        ui.onNodeWithText("Cafe").performTouchInput { longClick() }
+        tap("Delete")
+        ui.runOnIdle { assertEquals(0, editor.presets.presets.size) }
+        press("Cancel")
+        ui.runOnIdle { assertEquals(1, editor.doc.layers.size, "cancelling leaves nothing behind") }
     }
 
     @Test fun curveChangesThePicture() {

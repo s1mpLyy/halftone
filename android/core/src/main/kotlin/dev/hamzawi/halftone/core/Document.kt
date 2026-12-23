@@ -106,6 +106,11 @@ public class Doc(w: Int, h: Int, public var name: String = "Untitled") {
     public fun renderReduced(out: Bitmap, x: Int, y: Int, level: Int, o: RenderOptions = RenderOptions()) {
         Renderer(this, o, level).render(layers, out, IntRect(x, y, out.w, out.h), x, y)
     }
+    /** The whole picture as it is without the preset in use, after halving everything [level] times. */
+    public fun reducedWithoutPreset(level: Int): Bitmap {
+        val b = reducedBounds(level)
+        return Bitmap(b.w, b.h).also { Renderer(this, RenderOptions(), level).render(layers.filter { l -> l.props.preset == null }, it, b, 0, 0) }
+    }
     /** One layer without its mask, styles, opacity or blend mode, document-sized. */
     public fun renderAlone(l: Layer): Bitmap {
         val out = Bitmap(w, h)

@@ -68,6 +68,7 @@ fun Panels(m: EditorModel, limit: Dp) {
             is AdjustSession -> AdjustPanel(s)
             is FilterSession -> Params(s.type.params, { s.params[it] ?: 0.0 }) { k, v -> s.params += k to v }
             is CropSession -> CropPanel(s)
+            is PresetSession -> PresetPanel(s)
         }
     }
 }

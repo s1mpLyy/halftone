@@ -2,7 +2,7 @@
 
 A native version of [Halftone](../README.md) for Android phones and tablets, written in Kotlin with Jetpack Compose. It runs on Android 10 and later.
 
-It is being built in steps. This first version opens photos, PSD files and `.halftone` projects, and has adjustments, filters, crop and straighten, layers with blend modes and groups, undo history, and export to PNG, JPEG, PSD and `.halftone`. Selections, painting, retouching, text, shapes, masks and layer effects come next; files that already have them open and look right.
+It is being built in steps. This first version opens photos, PSD files and `.halftone` projects, and has presets, adjustments, filters, crop and straighten, layers with blend modes and groups, undo history, and export to PNG, JPEG, PSD and `.halftone`. Selections, painting, retouching, text, shapes, masks and layer effects come next; files that already have them open and look right.
 
 ## Build it
 
@@ -30,6 +30,7 @@ A release build is signed with your computer's debug key unless you pass `-Phalf
 | `Model.kt`, `Document.kt` | Layers and their settings, the document, undo history |
 | `Composite.kt`, `Styles.kt`, `Adjust.kt` | Drawing the document: blend modes, layer effects, adjustments |
 | `DocOps.kt`, `Selection.kt`, `Brush.kt`, `Filters.kt`, `Resample.kt` | The editing commands |
+| `Preset.kt` | Ready-made and saved looks. The ready-made ones are in the iOS engine's `Resources/presets.json`, which both apps read |
 | `Project.kt`, `Json.kt`, `PsdReader.kt`, `PsdWriter.kt` | File formats |
 
 The app, in `app/src/main/kotlin/dev/hamzawi/halftone`:
@@ -40,6 +41,7 @@ The app, in `app/src/main/kotlin/dev/hamzawi/halftone`:
 | `home/` | The home page and the projects in the app's storage |
 | `editor/EditorModel.kt` | The open document, background work, saving |
 | `editor/Sessions.kt` | Edits with a live preview: adjustments, filters, crop |
+| `editor/Presets.kt` | Choosing, previewing and saving presets |
 | `editor/*.kt` | The editor's bars, panels and sheets |
 | `canvas/CanvasView.kt` | Draws the picture and handles zooming, panning and taps with several fingers |
 | `io/` | Pixel memory, reading and writing images, drawing text and shapes |

@@ -28,6 +28,7 @@ public enum Project {
                                     "locked": p.locked, "lockAlpha": p.lockAlpha, "clip": p.clip, "maskEnabled": p.maskEnabled, "expanded": p.expanded]
             j["text"] = p.text.map(json) ?? NSNull(); j["shape"] = p.shape.map(json) ?? NSNull()
             j["adjust"] = p.adjust.map(json) ?? NSNull(); j["styles"] = p.styles.map(json) ?? NSNull()
+            if let m = p.preset { j["preset"] = ["id": m.id, "amount": m.amount] as [String: Any] }
             func hit(_ k: String) -> String? { cache?.images[k].flatMap { $0.version == l.version ? $0.url : nil } }
             let keep = p.kind == .raster || p.kind == .text
             let iu = keep ? hit(key) : nil, mu = p.mask == nil ? nil : hit(key + "m")
@@ -81,6 +82,7 @@ public enum Project {
             p.maskEnabled = j["maskEnabled"] as? Bool ?? true; p.expanded = j["expanded"] as? Bool ?? true
             p.text = (j["text"] as? [String: Any]).map(text); p.shape = (j["shape"] as? [String: Any]).map(shape)
             p.adjust = (j["adjust"] as? [String: Any]).flatMap(adjust); p.styles = (j["styles"] as? [String: Any]).map(styles)
+            if let m = j["preset"] as? [String: Any], let id = m["id"] as? String { p.preset = PresetMark(id: id, amount: (num(m["amount"]) ?? 1).clamped(0, 2)) }
             p.bitmap = try image(j["canvas"])
             if let m = try image(j["mask"]) { p.mask = m.w == w && m.h == h ? m.alphaMask() : m.alphaMask().crop(d.bounds) }
             if kind == .raster, p.bitmap == nil { p.bitmap = Bitmap(1, 1) }
@@ -97,7 +99,7 @@ public enum Project {
 
     // MARK: values
 
-    private static func num(_ v: Any?) -> Double? { (v as? NSNumber)?.doubleValue ?? v as? Double ?? (v as? Int).map(Double.init) }
+    static func num(_ v: Any?) -> Double? { (v as? NSNumber)?.doubleValue ?? v as? Double ?? (v as? Int).map(Double.init) }
     private static func int(_ v: Any?) -> Int? { num(v).flatMap { $0.isFinite && abs($0) < 1e9 ? Int($0.rounded()) : nil } }
 
     private static func json(_ t: TextData) -> [String: Any] {
@@ -124,12 +126,12 @@ public enum Project {
         }
         return s
     }
-    private static func json(_ a: Adjustment) -> [String: Any] {
+    static func json(_ a: Adjustment) -> [String: Any] {
         var p: [String: Any] = a.values
         if a.type == .curves { p["channel"] = "rgb"; for (k, v) in a.curves { p[k] = v.map { [$0.x, $0.y] } } }
         return ["type": a.type.rawValue, "params": p]
     }
-    private static func adjust(_ j: [String: Any]) -> Adjustment? {
+    static func adjust(_ j: [String: Any]) -> Adjustment? {
         guard let t = (j["type"] as? String).flatMap(AdjustType.init) else { return nil }
         var a = Adjustment(t)
         let p = j["params"] as? [String: Any] ?? [:]
