@@ -54,7 +54,7 @@ struct ToolbarGap: ToolbarContent {
     }
 }
 
-/// A labelled slider with its value, which can be tapped to type an exact number.
+/// A labelled slider with its value, which can be tapped to type an exact number. The thumb snaps to zero.
 struct ValueSlider: View {
     let label: String
     @Binding var value: Double
@@ -70,18 +70,25 @@ struct ValueSlider: View {
     var onEditing: (Bool) -> Void = { _ in }
     @State private var typing = false
     @State private var typed = ""
+    /// Counts the times the thumb snapped to zero, for a tap you can feel.
+    @State private var snaps = 0
 
     private var shown: String {
         let v = percent ? value * 100 : value, s = percent ? step * 100 : step
         return v.formatted(.number.precision(.fractionLength(s >= 1 ? 0 : s >= 0.1 ? 1 : 2)).grouping(.never)) + (percent ? "%" : unit.isEmpty ? "" : unit == "°" || unit == "%" ? unit : " " + unit)
     }
     private var position: Binding<Double> {
-        let lo = range.lowerBound, span = range.upperBound - lo
+        let track = SliderTrack(range, curved: curved)
         return Binding(
-            get: { let t = (value - lo) / span; return curved ? t.clamped(0, 1).squareRoot() : t.clamped(0, 1) },
-            set: { t in value = snapped(lo + (curved ? t * t : t) * span) })
+            get: { track.place(of: value) },
+            set: { t in
+                let v = snapped(track.value(at: t))
+                if v == 0, value != 0, range.lowerBound < 0 { snaps += 1 } // at the end of a track there is nothing to feel for
+                value = v
+            })
     }
-    private func snapped(_ v: Double) -> Double { ((v / step).rounded() * step).clamped(range.lowerBound, range.upperBound) }
+    /// Adding 0 turns -0 into 0, which would be shown as "-0".
+    private func snapped(_ v: Double) -> Double { ((v / step).rounded() * step).clamped(range.lowerBound, range.upperBound) + 0 }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 2) {
@@ -94,6 +101,7 @@ struct ValueSlider: View {
             .accessibilityLabel("Type \(label)")
             Slider(value: position, in: 0...1) { Text(label) } onEditingChanged: { onEditing($0) }
                 .accessibilityValue(shown)
+                .sensoryFeedback(.selection, trigger: snaps)
         }
         .alert(label, isPresented: $typing) {
             TextField(label, text: $typed).keyboardType(.numbersAndPunctuation)

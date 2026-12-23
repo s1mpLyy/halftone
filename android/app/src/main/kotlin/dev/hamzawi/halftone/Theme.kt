@@ -1,6 +1,7 @@
 package dev.hamzawi.halftone
 
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.material3.LocalContentColor
 import androidx.annotation.DrawableRes
@@ -35,8 +36,10 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import androidx.core.view.HapticFeedbackConstantsCompat
+import androidx.core.view.ViewCompat
+import dev.hamzawi.halftone.core.SliderTrack
 import kotlin.math.round
-import kotlin.math.sqrt
 
 // Halftone orange, a little darker on light backgrounds so it stays readable. Never the wallpaper's colours: they would tint the frame around a photo.
 private val light = lightColorScheme(
@@ -66,7 +69,7 @@ fun Symbol(@DrawableRes id: Int, modifier: Modifier = Modifier, label: String? =
 @Composable
 fun SymbolButton(@DrawableRes id: Int, label: String, modifier: Modifier = Modifier, enabled: Boolean = true, onClick: () -> Unit) { IconButton(onClick, modifier, enabled) { Symbol(id, label = label) } }
 
-/** A labelled slider with its value, which can be tapped to type an exact number. */
+/** A labelled slider with its value, which can be tapped to type an exact number. The thumb snaps to zero. */
 @Composable
 fun ValueSlider(
     label: String, value: Double, range: ClosedFloatingPointRange<Double>, modifier: Modifier = Modifier, step: Double = 1.0, unit: String = "",
@@ -78,23 +81,30 @@ fun ValueSlider(
     reset: Double? = null, onDone: () -> Unit = {}, onChange: (Double) -> Unit,
 ) {
     var typing by remember { mutableStateOf(false) }
-    fun snapped(v: Double) = (round(v / step) * step).coerceIn(range)
+    val view = LocalView.current
+    val track = remember(range, curved) { SliderTrack(range, curved) }
+    fun snapped(v: Double) = (round(v / step) * step).coerceIn(range) + 0.0 // turns -0 into 0
     val k = if (percent) 100 else 1
     val digits = (step * k).let { if (it >= 1) 0 else if (it >= 0.1) 1 else if (it >= 0.01) 2 else 3 }
     val plain = String.format(LocalConfiguration.current.locales[0], "%.${digits}f", value * k).let { if (it.trim('-', '0', '.', ',').isEmpty()) it.removePrefix("-") else it }
     val shown = plain + if (percent) "%" else if (unit.isEmpty() || unit == "°") unit else " $unit"
-    val span = range.endInclusive - range.start
-    val at = ((value - range.start) / span).coerceIn(0.0, 1.0)
     Column(modifier) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Text(label, Modifier.weight(1f), style = MaterialTheme.typography.labelLarge)
             TextButton({ typing = true }, Modifier.semantics { contentDescription = "Type $label"; stateDescription = shown }) { Text(shown, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurface) }
         }
         val state = remember { SliderState() }
-        state.value = (if (curved) sqrt(at) else at).toFloat()
+        state.value = track.place(value).toFloat()
         Slider(
             state,
-            { t -> val v = snapped(range.start + (if (curved) t.toDouble() * t else t.toDouble()) * span); if (v != value) onChange(v) },
+            { t ->
+                val v = snapped(track.value(t.toDouble()))
+                if (v != value) {
+                    // a tap you can feel; at the end of a track there is nothing to feel for
+                    if (v == 0.0 && range.start < 0) ViewCompat.performHapticFeedback(view, HapticFeedbackConstantsCompat.SEGMENT_TICK)
+                    onChange(v)
+                }
+            },
             Modifier.heightIn(max = 36.dp).semantics { contentDescription = label; stateDescription = shown }, onValueChangeFinished = onDone,
         )
     }

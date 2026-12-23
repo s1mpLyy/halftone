@@ -20,6 +20,25 @@ final class EngineTests: XCTestCase {
     func same(_ a: Bitmap, _ b: Bitmap) -> Bool { a.w == b.w && a.h == b.h && memcmp(a.px, b.px, a.byteCount) == 0 }
     func rect(_ d: Doc, _ r: IntRect) -> Mask { let m = Mask(d.w, d.h); m.paste(Mask(r.w, r.h, fill: 255), r.x, r.y); return m }
 
+    /// Sliders stop at zero, and still reach both ends and everything else.
+    func testSlidersSnapToZero() {
+        for (range, curved) in [(-100.0...100, false), (-200...300, false), (-0.5...0.5, false), (0...100, false), (0...500, true), (1...200, true), (0.1...9.99, false)] {
+            let t = SliderTrack(range, curved: curved)
+            XCTAssertEqual(t.value(at: 0), range.lowerBound); XCTAssertEqual(t.value(at: 1), range.upperBound)
+            var last = -Double.infinity
+            for i in 0...1000 { let v = t.value(at: Double(i) / 1000); XCTAssertGreaterThanOrEqual(v, last); last = v }
+            for i in 0...1000 {
+                let v = range.lowerBound + (range.upperBound - range.lowerBound) * Double(i) / 1000
+                XCTAssertEqual(t.value(at: t.place(of: v)), v, accuracy: 1e-9, "\(range)")
+            }
+            guard range.contains(0) else { continue }
+            let zero = t.place(of: 0)
+            for d in [-0.029, -0.01, 0, 0.01, 0.029] { XCTAssertEqual(t.value(at: zero + d), 0, "\(range) \(d)") }
+            XCTAssertGreaterThan(t.value(at: zero + 0.04), 0)
+        }
+        XCTAssertEqual(SliderTrack(-100...100).place(of: 0), 0.5)
+    }
+
     /// Every command must be undone and redone exactly.
     func testCommandsUndoExactly() throws {
         let sel = IntRect(x: 20, y: 20, w: 50, h: 40)

@@ -26,6 +26,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import dev.hamzawi.halftone.core.LayerKind
 import dev.hamzawi.halftone.editor.AdjustSession
+import dev.hamzawi.halftone.editor.CropSession
 import dev.hamzawi.halftone.editor.EditorModel
 import dev.hamzawi.halftone.io.ExportFormat
 import dev.hamzawi.halftone.io.Exporter
@@ -136,6 +137,21 @@ class AppTest {
         ui.runOnIdle { assertEquals(editor.doc.w, editor.doc.h) }
         press("Undo")
         ui.runOnIdle { assertTrue(editor.doc.w != editor.doc.h) }
+    }
+
+    /** A finger that lets go near zero leaves the slider at zero, and one that keeps going gets away from it. */
+    @Test fun slidersSnapToZero() {
+        openStarter("Crop and Straighten")
+        val slider = ui.onNode(hasContentDescription("Straighten") and SemanticsMatcher.keyIsDefined(SemanticsActions.SetProgress))
+        fun drag(from: Float, to: Float): Float {
+            slider.performTouchInput { swipe(center.copy(x = width * from), center.copy(x = width * to), 1500) }
+            return ui.runOnIdle { (editor.session as CropSession).angle }
+        }
+        assertEquals(0f, drag(0.7f, 0.515f), "letting go near zero")
+        val away = drag(0.5f, 0.75f)
+        assertTrue(away > 10, "a slow drag gets away from zero: $away")
+        assertEquals(0f, drag(0.75f, 0.485f), "coming back past zero")
+        screenshot("snapped-to-zero")
     }
 
     @Test fun cropFrameFollowsTheFinger() {
