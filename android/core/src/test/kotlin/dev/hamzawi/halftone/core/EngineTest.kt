@@ -29,6 +29,24 @@ class EngineTest {
     private fun open(b: ByteArray) = Project.decode(ByteArrayInputStream(b), RawCodec)
     private fun BufferStroke.line() { for (i in 0..10) add(StrokePoint(30.0 + i * 5, 40.0)) }
 
+    /** Sliders stop at zero, and still reach both ends and everything else. */
+    @Test fun slidersSnapToZero() {
+        for ((range, curved) in listOf(-100.0..100.0 to false, -200.0..300.0 to false, -0.5..0.5 to false, 0.0..100.0 to false, 0.0..500.0 to true, 1.0..200.0 to true, 0.1..9.99 to false)) {
+            val t = SliderTrack(range, curved)
+            assertEquals(range.start, t.value(0.0))
+            assertEquals(range.endInclusive, t.value(1.0))
+            val all = (0..1000).map { t.value(it / 1000.0) }
+            assertEquals(all.sorted(), all)
+            for (i in 0..1000) { val v = range.start + (range.endInclusive - range.start) * i / 1000; assertEquals(v, t.value(t.place(v)), 1e-9, "$range") }
+            if (range.start >= 0) continue
+            val zero = t.place(0.0)
+            for (d in listOf(-0.029, -0.01, 0.0, 0.01, 0.029)) assertEquals(0.0, t.value(zero + d), "$range $d")
+            assertTrue(t.value(zero + 0.04) > 0)
+        }
+        assertEquals(0.5, SliderTrack(-100.0..100.0).place(0.0))
+        assertEquals(0.5, SliderTrack(0.0..1.0).value(0.5))
+    }
+
     /** The screen is drawn from halved layers. That must look like the whole picture made smaller, also right after an edit in place. */
     @Test fun reducedDrawingMatches() {
         val d = Doc(403, 301, "Test")

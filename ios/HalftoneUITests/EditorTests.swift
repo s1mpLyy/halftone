@@ -60,7 +60,7 @@ final class EditorTests: XCTestCase {
     /// What a new person sees: things to try, the tool guide, and tips that wait until they are useful.
     func testNewPerson() {
         app.terminate()
-        app.launchArguments = ["-empty-library", "-tips"]
+        app.launchArguments = ["-empty-library", "-tips", "-toast-seconds", "15"]
         app.launch()
         sleep(1)
         shot("39 Welcome")
@@ -236,6 +236,22 @@ final class EditorTests: XCTestCase {
         app.buttons["Done"].tap()
         sleep(1)
         shot("12 Cropped")
+    }
+
+    /// A finger that lets go near zero leaves the slider at zero, and one that keeps going gets away from it.
+    func testSlidersSnapToZero() {
+        openSample("coffee")
+        tap("Crop")
+        XCTAssertTrue(find("aspect").waitForExistence(timeout: 5))
+        let s = app.sliders.firstMatch
+        func at(_ x: Double) -> XCUICoordinate { s.coordinate(withNormalizedOffset: CGVector(dx: x, dy: 0.5)) }
+        func drag(_ a: Double, _ b: Double) -> String { at(a).press(forDuration: 0.1, thenDragTo: at(b), withVelocity: .slow, thenHoldForDuration: 0.2); return s.value as? String ?? "" }
+        XCTAssertEqual(s.value as? String, "0.0°")
+        for slip in [0.02, 10 / s.frame.width] { XCTAssertEqual(drag(0.5, 0.5 + slip), "0.0°", "a small slip of \(slip) shouldn't leave zero") }
+        let away = drag(0.5, 0.75)
+        XCTAssertGreaterThan(Double(away.dropLast()) ?? 0, 10, "a slow drag should get away from zero: \(away)")
+        XCTAssertEqual(drag(0.75, 0.515), "0.0°", "letting go near zero should give zero")
+        shot("56 Snapped to Zero")
     }
 
     func testTextShapesAndSelection() {

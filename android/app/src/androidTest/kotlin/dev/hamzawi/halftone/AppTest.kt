@@ -25,7 +25,9 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import dev.hamzawi.halftone.core.LayerKind
+import dev.hamzawi.halftone.core.SliderTrack
 import dev.hamzawi.halftone.editor.AdjustSession
+import dev.hamzawi.halftone.editor.CropSession
 import dev.hamzawi.halftone.editor.EditorModel
 import dev.hamzawi.halftone.io.ExportFormat
 import dev.hamzawi.halftone.io.Exporter
@@ -138,6 +140,22 @@ class AppTest {
         ui.runOnIdle { assertTrue(editor.doc.w != editor.doc.h) }
     }
 
+    /** A finger that lets go near zero leaves the slider at zero, and one that keeps going gets away from it. */
+    @Test fun slidersSnapToZero() {
+        openStarter("Crop and Straighten")
+        val slider = ui.onNode(hasContentDescription("Straighten") and SemanticsMatcher.keyIsDefined(SemanticsActions.SetProgress))
+        fun drag(from: Float, to: Float): Float {
+            slider.performTouchInput { swipe(center.copy(x = width * from), center.copy(x = width * to), 1500) }
+            return ui.runOnIdle { (editor.session as CropSession).angle }
+        }
+        // the thumb stays a little behind the finger, because a drag only starts after a short distance; without snapping this would end at about 2 degrees
+        assertEquals(0f, drag(0.7f, 0.5f), "letting go near zero")
+        val away = drag(0.5f, 0.75f)
+        assertTrue(away > 10, "a slow drag gets away from zero: $away")
+        assertEquals(0f, drag(0.75f, 0.485f), "coming back past zero")
+        screenshot("snapped-to-zero")
+    }
+
     @Test fun cropFrameFollowsTheFinger() {
         openStarter("Crop and Straighten")
         ui.waitForIdle()
@@ -236,7 +254,7 @@ class AppTest {
 
     @Test fun keepsProjects() {
         openStarter("Make Colors Pop")
-        slide("Vibrance", 0.9f)
+        slide("Vibrance", SliderTrack(-100.0..100.0).place(80.0).toFloat())
         finishEdit()
         press("Back")
         wait("the home page") { app.editor == null && !app.loading }
