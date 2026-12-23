@@ -146,7 +146,8 @@ import SwiftUI
         AccessibilityNotification.Announcement(s).post()
         toastTask?.cancel()
         toastTask = Task { [weak self] in
-            try? await Task.sleep(for: .seconds(s.count > 45 ? 4 : 2))
+            // the tests ask for longer with -toast-seconds, because looking at the screen can take them 5 seconds
+            try? await Task.sleep(for: .seconds(max(UserDefaults.standard.double(forKey: "toast-seconds"), s.count > 45 ? 4 : 2)))
             if !Task.isCancelled { withAnimation(.snappy) { self?.toastText = nil } }
         }
     }

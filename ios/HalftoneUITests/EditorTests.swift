@@ -60,7 +60,7 @@ final class EditorTests: XCTestCase {
     /// What a new person sees: things to try, the tool guide, and tips that wait until they are useful.
     func testNewPerson() {
         app.terminate()
-        app.launchArguments = ["-empty-library", "-tips"]
+        app.launchArguments = ["-empty-library", "-tips", "-toast-seconds", "15"]
         app.launch()
         sleep(1)
         shot("39 Welcome")
