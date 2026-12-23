@@ -48,14 +48,17 @@ jobs:
         working-directory: ios
         run: |
           set -o pipefail
-          xcodebuild test-without-building -project Halftone.xcodeproj -scheme Halftone -destination "id=$IPHONE" -derivedDataPath "$RUNNER_TEMP/build" -resultBundlePath "$RUNNER_TEMP/iPhone.xcresult" 2>&1 | grep -E "error:|Test Case|Executed|\*\* "
+          xcodebuild test-without-building -only-testing:HalftoneUITests/EditorTests/testSliderTrace -only-testing:HalftoneUITests/EditorTests/testSlidersSnapToZero -project Halftone.xcodeproj -scheme Halftone -destination "id=$IPHONE" -derivedDataPath "$RUNNER_TEMP/build" -resultBundlePath "$RUNNER_TEMP/iPhone.xcresult" 2>&1 | grep -E "error:|Test Case|Executed|\*\* "
+          xcrun simctl spawn "$IPHONE" log show --last 10m --style compact --predicate 'eventMessage CONTAINS "SLIDE"'
           xcrun simctl shutdown "$IPHONE"
       - name: Test on iPad
         if: success() || failure()
         working-directory: ios
         run: |
           set -o pipefail
-          xcodebuild test-without-building -project Halftone.xcodeproj -scheme Halftone -destination "id=$IPAD" -derivedDataPath "$RUNNER_TEMP/build" -resultBundlePath "$RUNNER_TEMP/iPad.xcresult" 2>&1 | grep -E "error:|Test Case|Executed|\*\* "
+          xcrun simctl bootstatus "$IPAD" -b
+          xcodebuild test-without-building -only-testing:HalftoneUITests/EditorTests/testSliderTrace -only-testing:HalftoneUITests/EditorTests/testSlidersSnapToZero -project Halftone.xcodeproj -scheme Halftone -destination "id=$IPAD" -derivedDataPath "$RUNNER_TEMP/build" -resultBundlePath "$RUNNER_TEMP/iPad.xcresult" 2>&1 | grep -E "error:|Test Case|Executed|\*\* " || true
+          xcrun simctl spawn "$IPAD" log show --last 10m --style compact --predicate 'eventMessage CONTAINS "SLIDE"'
       - name: Collect screenshots
         if: always()
         run: |

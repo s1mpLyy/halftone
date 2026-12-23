@@ -254,6 +254,21 @@ final class EditorTests: XCTestCase {
         shot("56 Snapped to Zero")
     }
 
+    func testSliderTrace() {
+        openSample("coffee")
+        tap("Crop")
+        XCTAssertTrue(find("aspect").waitForExistence(timeout: 5))
+        let s = app.sliders.firstMatch
+        for (a, b, hold) in [(0.5, 0.51, 0.2), (0.5, 0.52, 0.2), (0.5, 0.52, 1.0), (0.5, 0.53, 1.0), (0.5, 0.6, 1.0), (0.5, 0.6, 0.0)] {
+            NSLog("SLIDE test %.3f to %.3f hold %.1f width %.1f", a, b, hold, s.frame.width)
+            s.coordinate(withNormalizedOffset: CGVector(dx: a, dy: 0.5)).press(forDuration: 0.1, thenDragTo: s.coordinate(withNormalizedOffset: CGVector(dx: b, dy: 0.5)), withVelocity: .slow, thenHoldForDuration: hold)
+            sleep(1)
+            NSLog("SLIDE result %@", s.value as? String ?? "")
+            app.buttons["Cancel"].firstMatch.tap()
+            tap("Crop")
+        }
+    }
+
     func testTextShapesAndSelection() {
         openSample("rocket")
         tool("rectShape")
