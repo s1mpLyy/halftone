@@ -82,8 +82,8 @@ struct ValueSlider: View {
         return Binding(
             get: { track.place(of: value) },
             set: { t in
+                if value == 0, Finger.justLifted { return } // let go at zero, so don't glide away from it
                 let v = snapped(track.value(at: t))
-                NSLog("SLIDE t=%.4f v=%.3f old=%.3f", t, v, value)
                 if v == 0, value != 0, range.lowerBound < 0 { snaps += 1 } // at the end of a track there is nothing to feel for
                 value = v
             })
@@ -100,9 +100,10 @@ struct ValueSlider: View {
             }
             .buttonStyle(.plain).padding(.vertical, -14)
             .accessibilityLabel("Type \(label)")
-            Slider(value: position, in: 0...1) { Text(label) } onEditingChanged: { NSLog("SLIDE editing=%d", $0 ? 1 : 0); onEditing($0) }
+            Slider(value: position, in: 0...1) { Text(label) } onEditingChanged: { onEditing($0) }
                 .accessibilityValue(shown)
                 .sensoryFeedback(.selection, trigger: snaps)
+                .background(Finger.Watcher())
         }
         .alert(label, isPresented: $typing) {
             TextField(label, text: $typed).keyboardType(.numbersAndPunctuation)
