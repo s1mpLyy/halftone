@@ -2,7 +2,7 @@
 // Builds a doc in the real app, saves it as PSD, checks the bytes with ag-psd in Node,
 // reopens the PSD in the app and compares the editable data and the rendered pixels.
 import { chromium } from 'playwright-core';
-import { readPsd } from 'ag-psd';
+import { readPsd, writePsd } from 'ag-psd';
 import assert from 'node:assert/strict';
 
 const b = await chromium.launch({ executablePath: process.env.CHROME || '/usr/bin/google-chrome', args: ['--no-sandbox'] });
@@ -93,6 +93,42 @@ const res = await p.evaluate(async ({ STYLES, TEXTS, BOX_STYLES, GROUP_STYLES })
 }, { STYLES, TEXTS, BOX_STYLES, GROUP_STYLES });
 
 const ok = (name, fn) => { try { fn(); console.log('ok  ', name); } catch (e) { errs.push(name + ': ' + e.message); console.log('FAIL', name, e.message); } };
+
+// Use external PSD blend names rather than Halftone's exporter so unsupported
+// modes actually appear in the input bytes.
+const unsupportedModes = ['vivid light', 'hard mix', 'subtract', 'divide', 'linear burn', 'dissolve'];
+const blendFixture = writePsd({
+  width: 8, height: 8,
+  imageData: { width: 8, height: 8, data: new Uint8ClampedArray(8 * 8 * 4) },
+  children: [
+    ...unsupportedModes.map(blendMode => ({ name: blendMode, blendMode })),
+    { name: 'repeat', blendMode: 'vivid light' },
+    { name: 'Normal', blendMode: 'normal' },
+    { name: 'Multiply', blendMode: 'multiply' },
+    { name: 'Linear Dodge', blendMode: 'linear dodge' },
+    { name: 'Pass Through', blendMode: 'pass through', children: [{ name: 'Child' }] },
+  ],
+}, { generateThumbnail: false, noBackground: true });
+const blendImport = await p.evaluate(bytes => {
+  const { doc, warnings } = window.__halftone.PSD.readPSDFile(Uint8Array.from(bytes).buffer, 'blends.psd');
+  return { layers: Object.fromEntries(doc.layers.map(l => [l.name, l.blend])), warnings };
+}, Array.from(new Uint8Array(blendFixture)));
+ok('unsupported PSD blends fall back to Normal with one warning per mode', () => {
+  for (const mode of unsupportedModes) {
+    assert.equal(blendImport.layers[mode], 'source-over', mode);
+    const warnings = blendImport.warnings.filter(w => w.toLowerCase().includes(mode));
+    assert.equal(warnings.length, 1, mode);
+    assert.match(warnings[0], /Normal/);
+  }
+  assert.equal(blendImport.warnings.length, unsupportedModes.length);
+});
+ok('supported and pass-through PSD blends do not warn', () => {
+  assert.equal(blendImport.layers.Normal, 'source-over');
+  assert.equal(blendImport.layers.Multiply, 'multiply');
+  assert.equal(blendImport.layers['Linear Dodge'], 'lighter');
+  assert.equal(blendImport.layers['Pass Through'], 'source-over');
+  assert.ok(!blendImport.warnings.some(w => /multiply|linear dodge|pass through/i.test(w)));
+});
 
 ok('no warnings on write or read', () => { assert.deepEqual(res.writeWarnings, []); assert.deepEqual(res.readWarnings, []); });
 ok('text layers reopen as editable text', () => {
