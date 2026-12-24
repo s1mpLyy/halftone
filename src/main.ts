@@ -10,6 +10,7 @@ import { menubar, type MenuItem, popupMenu } from './ui/menu';
 import { LayersPanel, HistoryPanel, PropertiesPanel } from './ui/panels';
 import * as A from './ui/actions';
 import * as D from './ui/dialogs';
+import { presetsDialog, savePreset } from './ui/presets';
 import { ADJUSTMENTS } from './ops/adjust';
 import { FILTERS } from './ops/filters';
 import { openFiles, pickFiles, placeFiles, exportDialog, saveAs, copy, paste, pasteBlob, clearSelectionPixels } from './io/files';
@@ -90,6 +91,7 @@ const MENUS: { label: string; items: () => MenuItem[] }[] = [
     ];
   } },
   { label: 'Image', items: () => [
+    { label: 'Presets…', enabled: hasDoc, action: () => presetsDialog() },
     { label: 'Adjustments', enabled: hasDoc, submenu: ADJUSTMENTS.map(a => ({ label: a.label + (a.params.length || a.type === 'curves' ? '…' : ''), action: () => D.adjustDialog(a.type) })) },
     { sep: true },
     { label: 'Image Size…', shortcut: 'Ctrl+Alt+I', enabled: hasDoc, action: D.imageSizeDialog },
@@ -109,6 +111,7 @@ const MENUS: { label: string; items: () => MenuItem[] }[] = [
       { label: 'Group layer', shortcut: 'Ctrl+G', enabled: hasDoc, action: A.groupLayersAction },
       { label: 'Ungroup', shortcut: 'Ctrl+Shift+G', enabled: () => l?.kind === 'group', action: A.ungroupAction },
       { label: 'New adjustment layer', enabled: hasDoc, submenu: ADJUSTMENTS.map(a => ({ label: a.label, action: () => D.newAdjustmentLayer(a.type) })) },
+      { label: 'Save adjustments as preset…', enabled: hasDoc, action: savePreset },
       { label: 'Duplicate layer', shortcut: 'Ctrl+J', enabled: !!l, action: A.duplicateAction },
       { label: 'Layer via copy', enabled: !!l, action: () => A.layerViaCopy(false) },
       { label: 'Layer via cut', shortcut: 'Ctrl+Shift+J', enabled: !!l, action: () => A.layerViaCopy(true) },
@@ -182,14 +185,15 @@ menuBtn.onclick = () => {
   const r = menuBtn.getBoundingClientRect();
   popupMenu(r.left, r.bottom + 2, MENUS.map(m => ({ label: m.label, submenu: m.items })));
 };
+const presetsBtn = el('button', { class: 'top-presets', html: ICONS.presets + '<span>Presets</span>', title: 'Presets: ready-made looks for your photo', 'aria-label': 'Presets', onclick: () => { closeMenus(); presetsDialog(); } }) as HTMLButtonElement;
 const undoBtn = el('button', { class: 'icon-btn top-btn undo-btn', html: ICONS.undo, title: 'Undo (Ctrl+Z)', 'aria-label': 'Undo', onclick: () => app.doc?.history.undo() }) as HTMLButtonElement;
 const redoBtn = el('button', { class: 'icon-btn top-btn redo-btn', html: ICONS.redo, title: 'Redo (Ctrl+Shift+Z)', 'aria-label': 'Redo', onclick: () => app.doc?.history.redo() }) as HTMLButtonElement;
 const panelsBtn = el('button', { class: 'icon-btn top-btn panels-btn', html: ICONS.panels, title: 'Layers and properties', 'aria-label': 'Layers and properties' });
 const setSideOpen = (open: boolean) => { root.classList.toggle('side-open', open); panelsBtn.classList.toggle('on', open); };
 panelsBtn.onclick = () => setSideOpen(!root.classList.contains('side-open'));
 const scrim = el('div', { class: 'side-scrim', onclick: () => setSideOpen(false) });
-const top = el('div', { class: 'topbar' }, menuBtn, brand, menus, el('div', { class: 'top-grow' }), undoBtn, redoBtn, panelsBtn);
-const renderUndo = () => { const h = app.doc?.history; undoBtn.disabled = !h?.canUndo; redoBtn.disabled = !h?.canRedo; };
+const top = el('div', { class: 'topbar' }, menuBtn, brand, menus, el('div', { class: 'top-grow' }), presetsBtn, undoBtn, redoBtn, panelsBtn);
+const renderUndo = () => { const h = app.doc?.history; undoBtn.disabled = !h?.canUndo; redoBtn.disabled = !h?.canRedo; presetsBtn.disabled = !app.doc; };
 
 const layersPanel = new LayersPanel(), historyPanel = new HistoryPanel(), propsPanel = new PropertiesPanel();
 const section = (title: string, body: HTMLElement, grow = false) => {
@@ -475,5 +479,6 @@ import * as RENDER from './render/composite';
 import * as FSA from './io/fsa';
 import * as STORAGE from './io/storage';
 import * as PROJECT from './io/project';
-(window as any).__halftone = { app, view, demoDoc, openSample: (id: string) => openSample(id, demoDoc), showTips: () => showTips(work, D.shortcutsDialog, true), A, D, AI: { aiModel, setAiModel, MODEL_URLS }, IO, PSD, DOCOPS, FSA, STORAGE, PROJECT, DOCM, RENDER, setTool, ADJUSTMENTS, FILTERS, newLayer, refreshVector, compositeNew };
+import * as PRESETS from './core/presets';
+(window as any).__halftone = { app, view, demoDoc, openSample: (id: string) => openSample(id, demoDoc), showTips: () => showTips(work, D.shortcutsDialog, true), A, D, AI: { aiModel, setAiModel, MODEL_URLS }, IO, PSD, DOCOPS, FSA, STORAGE, PROJECT, PRESETS, DOCM, RENDER, setTool, ADJUSTMENTS, FILTERS, newLayer, refreshVector, compositeNew };
 initPWA();
