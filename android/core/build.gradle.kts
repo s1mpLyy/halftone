@@ -16,6 +16,9 @@ java {
 
 dependencies { testImplementation(kotlin("test")) }
 
+// the presets are shared with the iOS app
+sourceSets.main { resources.srcDir("../../ios/HalftoneCore/Sources/HalftoneCore/Resources") }
+
 // the reference results made with the web editor, shared with the iOS engine's tests
 sourceSets.test { resources.srcDir("../../ios/HalftoneCore/Tests/HalftoneCoreTests/Fixtures") }
 

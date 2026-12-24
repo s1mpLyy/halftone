@@ -7,7 +7,7 @@ struct ToolSection: Identifiable {
 }
 /// One place in the tool strip: an edit of the whole picture or layer, or tools that share a button.
 enum StripItem: Hashable {
-    case adjust, filters, crop, transform, tools([ToolID])
+    case presets, adjust, filters, crop, transform, tools([ToolID])
 }
 
 enum ToolID: String, CaseIterable, Identifiable {
@@ -16,7 +16,7 @@ enum ToolID: String, CaseIterable, Identifiable {
 
     /// Everything in the tool strip, what people editing a photo need most first. The tool guide and the Tools menu use the same order.
     static let sections: [ToolSection] = [
-        ToolSection(title: "Whole Picture", items: [.adjust, .filters, .crop]),
+        ToolSection(title: "Whole Picture", items: [.presets, .adjust, .filters, .crop]),
         ToolSection(title: "Retouch and Text", items: [.tools([.spotHeal, .heal, .clone]), .tools([.text])]),
         ToolSection(title: "Select and Move", items: [.tools([.objectSelect, .wand]), .tools([.lasso, .polygonLasso]), .tools([.marquee, .ellipse]), .tools([.move]), .transform]),
         ToolSection(title: "Paint", items: [.tools([.brush, .pencil]), .tools([.eraser]), .tools([.gradient, .bucket])]),

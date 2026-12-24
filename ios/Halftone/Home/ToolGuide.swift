@@ -20,6 +20,7 @@ struct ToolGuide: View {
     ]
     private static func entries(_ i: StripItem) -> [Entry] {
         switch i {
+        case .presets: [Entry(name: "Presets", about: "Change the whole look in one tap, or save your own", icon: "wand.and.stars")]
         case .adjust: [Entry(name: "Adjust", about: "Change light and color, on a layer you can edit later", icon: "slider.horizontal.3")]
         case .filters: [Entry(name: "Filters", about: "Blur, sharpen, add grain or liquify the active layer", icon: "camera.filters")]
         case .crop: [Entry(name: "Crop", about: "Trim, straighten and turn the picture", icon: "crop.rotate")]

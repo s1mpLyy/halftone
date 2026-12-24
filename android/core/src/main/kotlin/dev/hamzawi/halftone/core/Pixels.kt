@@ -205,6 +205,8 @@ public class Mask(w: Int, h: Int, fill: Int = 0) {
         if (a < w) { var b = w - 1; while (row[b].toInt() and 255 <= threshold) b--; hit(a, b) }
     }
     public val isEmpty: Boolean get() = alphaBounds() == null
+    /** Hides nothing. */
+    public val isFull: Boolean get() { val row = ByteArray(w); return (0 until h).all { y -> read(0, y, w, row); row.all { it == (-1).toByte() } } }
 
     /** Same mask as a solid-colour bitmap (used to save masks and preview them). */
     public fun bitmap(c: RGB = RGB.BLACK): Bitmap {

@@ -171,7 +171,7 @@ struct ToolStrip: View {
                     }
                     .scrollIndicators(.hidden)
                     .scrollBounceBehavior(.basedOnSize, axes: axis == .horizontal ? .horizontal : .vertical)
-                    // the tool in hand stays in sight, however it was picked; a photo opens with Adjust in sight instead
+                    // the tool in hand stays in sight, however it was picked; a photo opens with Presets in sight instead
                     .onChange(of: model.toolID) { _, t in withAnimation(reduceMotion ? nil : .snappy) { scroll.scrollTo(StripItem.tools(t.group)) } }
                     .onAppear { if model.toolID != .move { scroll.scrollTo(StripItem.tools(model.toolID.group)) } }
                 }
@@ -189,6 +189,7 @@ struct ToolStrip: View {
     private var divider: some View { Capsule().fill(.quaternary).frame(width: axis == .horizontal ? 1 : 24, height: axis == .horizontal ? 24 : 1).padding(4) }
     @ViewBuilder private func item(_ i: StripItem) -> some View {
         switch i {
+        case .presets: Button { model.openPresets() } label: { StripIcon(name: "wand.and.stars") }.accessibilityLabel("Presets")
         case .adjust: Menu { AdjustmentMenu(model: model) } label: { StripIcon(name: "slider.horizontal.3") }.accessibilityLabel("Adjust")
         case .filters: Menu { FilterMenu(model: model) } label: { StripIcon(name: "camera.filters") }.accessibilityLabel("Filters")
         case .crop: Button { model.begin(CropSession(model)) } label: { StripIcon(name: "crop.rotate") }.accessibilityLabel("Crop")
@@ -276,6 +277,7 @@ struct AdjustmentMenu: View {
         ForEach(Self.sections, id: \.[0]) { s in
             Section { ForEach(s, id: \.self) { t in Button(t.label, systemImage: t.icon) { model.addAdjustment(t) } } }
         }
+        Section { Button("Save as Preset…", systemImage: "square.and.arrow.down") { model.savePreset() } }
     }
 }
 extension EditorModel {

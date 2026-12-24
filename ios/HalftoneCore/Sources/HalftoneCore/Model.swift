@@ -95,13 +95,14 @@ public struct LayerProps {
     public var mask: Mask?
     public var maskEnabled = true, expanded = true
     public var text: TextData?, shape: ShapeData?, adjust: Adjustment?, styles: LayerStyles?
+    public var preset: PresetMark?
 
     /// Same look and settings. Bitmaps compare by identity; caches of text and shapes are ignored.
     func same(_ o: LayerProps) -> Bool {
         let vector = kind == .text || kind == .shape
         return name == o.name && kind == o.kind && (vector || (bitmap === o.bitmap && x == o.x && y == o.y)) && visible == o.visible
             && opacity == o.opacity && blend == o.blend && locked == o.locked && lockAlpha == o.lockAlpha && clip == o.clip && mask === o.mask
-            && maskEnabled == o.maskEnabled && expanded == o.expanded && text == o.text && shape == o.shape && adjust == o.adjust && styles == o.styles
+            && maskEnabled == o.maskEnabled && expanded == o.expanded && text == o.text && shape == o.shape && adjust == o.adjust && styles == o.styles && preset == o.preset
     }
 }
 

@@ -21,6 +21,7 @@ import dev.hamzawi.halftone.core.Project
 import dev.hamzawi.halftone.core.move
 import dev.hamzawi.halftone.core.newAdjustmentLayer
 import dev.hamzawi.halftone.core.place
+import dev.hamzawi.halftone.core.presetSources
 import dev.hamzawi.halftone.home.Library
 import dev.hamzawi.halftone.io.Exporter
 import dev.hamzawi.halftone.io.ExportFormat
@@ -59,6 +60,8 @@ class EditorModel(private val context: Context, val doc: Doc, val file: File, pr
     var toast: String? by mutableStateOf(null)
         private set
     private var toastJob: Job? = null
+
+    val presets = PresetStore(context)
 
     var canvas: CanvasView? = null
     /** A preview that isn't part of the document yet. */
@@ -127,6 +130,8 @@ class EditorModel(private val context: Context, val doc: Doc, val file: File, pr
         if (apply && s.changes) run({ s.commit() }, ::end) else end(false)
     }
     fun adjust(t: AdjustType) { if (t == AdjustType.INVERT) { sheet = null; doc.newAdjustmentLayer(t) } else begin { AdjustSession(this, t) } }
+    fun openPresets() = begin { PresetSession(this) }
+    fun savePreset() { sheet = null; if (doc.presetSources.isEmpty()) toast(PresetSession.NOTHING_TO_SAVE) else begin { PresetSession(this, saving = true) } }
     fun edit(l: Layer) {
         if (l.kind != LayerKind.ADJUSTMENT || l.adjust?.type == AdjustType.INVERT) return
         doc.activeId = l.id

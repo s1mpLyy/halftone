@@ -14,7 +14,7 @@ final class SymbolTests: XCTestCase {
             let s = try String(contentsOf: f, encoding: .utf8), all = NSRange(s.startIndex..., in: s)
             for r in [dotted, named] + (f.lastPathComponent == "ToolID.swift" ? [tools] : []) { for m in r.matches(in: s, range: all) { names.insert(String(s[Range(m.range(at: 1), in: s)!])) } }
         }
-        let missing = names.filter { n in !["dev.", "export.", "1.000", "icon.png"].contains { n.hasPrefix($0) } && UIImage(systemName: n) == nil }
+        let missing = names.filter { n in !["dev.", "export.", "1.000", "icon.png", "presets.json"].contains { n.hasPrefix($0) } && UIImage(systemName: n) == nil }
         XCTAssertEqual(missing.sorted(), [])
     }
 }

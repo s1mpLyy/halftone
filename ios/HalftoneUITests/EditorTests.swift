@@ -29,6 +29,15 @@ final class EditorTests: XCTestCase {
         e.tap()
         return e
     }
+    /// Taps a look. If it isn't hittable that is a failure, but a touch in its middle still goes ahead, to show whether a finger works and to check the rest.
+    private func tapLook(_ e: XCUIElement, file: StaticString = #filePath, line: UInt = #line) {
+        guard e.waitForExistence(timeout: 10) else { return XCTFail("\(e) is missing", file: file, line: line) }
+        if e.isHittable { return e.tap() }
+        for _ in 0..<4 where !app.windows.firstMatch.frame.insetBy(dx: 20, dy: 0).contains(e.frame) { app.scrollViews.firstMatch.swipeLeft(velocity: .slow) } // out of sight
+        if e.isHittable { return e.tap() }
+        e.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+        XCTFail("\(e.identifier) isn't hittable; a finger \(e.isSelected ? "works" : "doesn't work either")", file: file, line: line)
+    }
     private var canvas: XCUIElement { find("canvas") }
     private func at(_ x: Double, _ y: Double) -> XCUICoordinate { canvas.coordinate(withNormalizedOffset: CGVector(dx: x, dy: y)) }
     private func openSample(_ id: String = "astronaut") {
@@ -153,9 +162,9 @@ final class EditorTests: XCTestCase {
         openSample()
         shot("02 Editor")
         // what most people need first is in sight, in this order
-        let first = ["Adjust", "Filters", "Crop", "tool-spotHeal", "tool-text"].map { find($0).frame }
+        let first = ["Presets", "Adjust", "Filters", "Crop", "tool-spotHeal", "tool-text"].map { find($0).frame }
         for (a, b) in zip(first, first.dropFirst()) { XCTAssertTrue(a.maxX <= b.minX || a.maxY <= b.minY) }
-        if UIDevice.current.userInterfaceIdiom == .phone { XCTAssertTrue(first[0].minX >= 0 && first[2].maxX <= find("colors").frame.minX, "Adjust, Filters and Crop should be in sight without scrolling") }
+        if UIDevice.current.userInterfaceIdiom == .phone { XCTAssertTrue(first[0].minX >= 0 && first[3].maxX <= find("colors").frame.minX, "Presets, Adjust, Filters and Crop should be in sight without scrolling") }
         XCTAssertFalse(app.buttons["Undo"].isEnabled)
         tool("brush")
         at(0.35, 0.4).press(forDuration: 0.15, thenDragTo: at(0.65, 0.45))
@@ -238,6 +247,68 @@ final class EditorTests: XCTestCase {
         shot("12 Cropped")
     }
 
+    /// Trying ready-made looks, changing the strength, and saving settings for other photos.
+    func testPresets() {
+        continueAfterFailure = true
+        openSample("coffee")
+        tap("Presets")
+        XCTAssertTrue(find("preset-vivid").waitForExistence(timeout: 5))
+        sleep(1)
+        shot("60 Presets")
+        tapLook(find("preset-vivid"))
+        XCTAssertEqual(app.sliders["Strength"].value as? String, "100%")
+        app.sliders["Strength"].adjust(toNormalizedSliderPosition: 0.8)
+        XCTAssertNotEqual(app.sliders["Strength"].value as? String, "100%")
+        tap("group-Film")
+        tapLook(find("preset-faded-print"))
+        XCTAssertEqual(app.sliders["Strength"].value as? String, "100%", "a new look starts at full strength")
+        sleep(1)
+        shot("61 Faded Print")
+        app.buttons["Done"].firstMatch.tap()
+
+        // the next preset takes the place of the last one
+        tap("Presets")
+        XCTAssertTrue(find("preset-faded-print").waitForExistence(timeout: 5), "the preset in use should be in sight")
+        XCTAssertTrue(find("preset-faded-print").isSelected)
+        tapLook(find("preset-sunny-roll"))
+        app.buttons["Done"].firstMatch.tap()
+        app.buttons["Layers"].firstMatch.tap()
+        XCTAssertTrue(find("layer-Sunny Roll: Curves").waitForExistence(timeout: 5))
+        XCTAssertFalse(find("layer-Faded Print: Curves").exists)
+        shot("62 Preset Layers")
+        closePanel()
+
+        tap("Adjust")
+        app.buttons["Save as Preset…"].firstMatch.tap()
+        XCTAssertTrue(find("preset-name").waitForExistence(timeout: 5))
+        find("preset-name").tap()
+        find("preset-name").typeText("Cafe")
+        sleep(1)
+        shot("63 New Preset")
+        app.buttons["Save"].firstMatch.tap()
+        let mine = app.buttons["Cafe"].firstMatch
+        XCTAssertTrue(mine.waitForExistence(timeout: 5))
+        XCTAssertTrue(mine.isSelected)
+        sleep(1)
+        shot("64 Yours")
+        app.buttons["Done"].firstMatch.tap()
+        app.buttons["Back"].firstMatch.tap()
+        XCTAssertTrue(app.navigationBars["Halftone"].waitForExistence(timeout: 20))
+
+        openSample("cat")
+        tap("Presets")
+        tap("group-Yours")
+        tapLook(mine)
+        XCTAssertTrue(app.sliders["Strength"].waitForExistence(timeout: 5), "a saved preset should work on another photo")
+        sleep(1)
+        shot("65 Yours on Another Photo")
+        mine.press(forDuration: 1.2)
+        app.buttons["Delete"].firstMatch.tap()
+        XCTAssertTrue(mine.waitForNonExistence(timeout: 5))
+        app.buttons["Cancel"].firstMatch.tap()
+        XCTAssertFalse(app.buttons["Undo"].isEnabled, "cancelling leaves nothing behind")
+    }
+
     /// A finger that lets go near zero leaves the slider at zero, and one that keeps going gets away from it.
     func testSlidersSnapToZero() {
         openSample("coffee")
@@ -250,7 +321,11 @@ final class EditorTests: XCTestCase {
         for slip in [0.02, 10 / s.frame.width] { XCTAssertEqual(drag(0.5, 0.5 + slip), "0.0°", "a small slip of \(slip) shouldn't leave zero") }
         let away = drag(0.5, 0.75)
         XCTAssertGreaterThan(Double(away.dropLast()) ?? 0, 10, "a slow drag should get away from zero: \(away)")
-        XCTAssertEqual(drag(0.75, 0.515), "0.0°", "letting go near zero should give zero")
+        // take the thumb where it stopped gliding, which differs from run to run, and stop near the middle; until the finger lifts the thumb trails it by about 18 points
+        sleep(1)
+        let degrees = Double((s.value as? String ?? "").dropLast()) ?? 0, thumb = 37.0, width = s.frame.width
+        let place = 0.53 + 0.47 * degrees / 45
+        XCTAssertEqual(drag((thumb / 2 + place * (width - thumb)) / width, 0.5 - 14 / width), "0.0°", "letting go near zero should give zero, from \(degrees)")
         shot("56 Snapped to Zero")
     }
 
@@ -399,6 +474,12 @@ final class EditorTests: XCTestCase {
         sleep(1)
         try audit("layers")
         closePanel()
+        tap("Presets")
+        sleep(1)
+        continueAfterFailure = true // the audit below turns this off again
+        tapLook(find("preset-crisp"))
+        try audit("presets")
+        app.buttons["Cancel"].firstMatch.tap()
         tap("Crop")
         sleep(1)
         try audit("crop")
@@ -416,6 +497,8 @@ final class EditorTests: XCTestCase {
             // the picture itself has whatever colours it has
             if issue.element?.identifier == "canvas" { return true }
             if let e = issue.element, Self.checked["\(screen) \(issue.compactDescription)"]?.contains(e.label) == true { return true }
+            // looks that are scrolled out of the panel can't be seen, so there is nothing to measure
+            if screen == "presets", let e = issue.element, e.frame.minX >= self.find("session").frame.maxX { return true }
             // the audit only estimates contrast and is sometimes wrong, so its reports are measured on the screen; 4.5:1 is the minimum for small text
             if issue.auditType == .contrast, let e = issue.element, let c = Self.contrast(e.screenshot().image) {
                 print("error: measured \(screen) '\(e.label)' \(String(format: "%.2f", c)):1, \(c >= 4.5 ? "which is enough" : "too low")")

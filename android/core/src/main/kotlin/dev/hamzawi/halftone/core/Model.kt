@@ -102,6 +102,7 @@ public data class LayerProps(
     val mask: Mask? = null,
     val maskEnabled: Boolean = true, val expanded: Boolean = true,
     val text: TextData? = null, val shape: ShapeData? = null, val adjust: Adjustment? = null, val styles: LayerStyles? = null,
+    val preset: PresetMark? = null,
 ) {
     val isVector: Boolean get() = kind == LayerKind.TEXT || kind == LayerKind.SHAPE
 
