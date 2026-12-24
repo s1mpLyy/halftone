@@ -311,7 +311,11 @@ final class EditorTests: XCTestCase {
         for slip in [0.02, 10 / s.frame.width] { XCTAssertEqual(drag(0.5, 0.5 + slip), "0.0°", "a small slip of \(slip) shouldn't leave zero") }
         let away = drag(0.5, 0.75)
         XCTAssertGreaterThan(Double(away.dropLast()) ?? 0, 10, "a slow drag should get away from zero: \(away)")
-        XCTAssertEqual(drag(0.75, 0.515), "0.0°", "letting go near zero should give zero")
+        // take the thumb where it stopped gliding, which differs from run to run, and stop near the middle; until the finger lifts the thumb trails it by about 18 points
+        sleep(1)
+        let degrees = Double((s.value as? String ?? "").dropLast()) ?? 0, thumb = 37.0, width = s.frame.width
+        let place = 0.53 + 0.47 * degrees / 45
+        XCTAssertEqual(drag((thumb / 2 + place * (width - thumb)) / width, 0.5 - 14 / width), "0.0°", "letting go near zero should give zero, from \(degrees)")
         shot("56 Snapped to Zero")
     }
 

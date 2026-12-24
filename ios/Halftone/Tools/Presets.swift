@@ -216,7 +216,7 @@ private struct PresetTile<Picture: View>: View {
             .frame(width: side).contentShape(.rect)
         }
         .buttonStyle(.plain)
-        .accessibilityElement(children: .ignore).accessibilityLabel(name).accessibilityAddTraits(selected ? [.isButton, .isSelected] : .isButton)
+        .accessibilityLabel(name).accessibilityAddTraits(selected ? .isSelected : [])
     }
 }
 
