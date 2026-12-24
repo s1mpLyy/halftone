@@ -115,13 +115,23 @@ export class View {
   toDoc(sx: number, sy: number) { const v = this.vs; return { x: (sx - v.panX) / v.zoom, y: (sy - v.panY) / v.zoom }; }
   toScreen(x: number, y: number) { const v = this.vs; return { x: x * v.zoom + v.panX, y: y * v.zoom + v.panY }; }
 
-  fit() {
+  /** Shows the whole picture, leaving free the given space at the right and the bottom. */
+  fit(right = 0, bottom = 0) {
     const d = this.doc; if (!d) return;
     const v = app.view;
-    const z = Math.min((this.cw - 40) / d.w, (this.ch - 40) / d.h, 1);
+    const w = this.cw - right, h = this.ch - bottom, z = Math.min((w - 40) / d.w, (h - 40) / d.h, 1);
     v.zoom = z > 0 ? z : 1;
-    v.panX = (this.cw - d.w * v.zoom) / 2; v.panY = (this.ch - d.h * v.zoom) / 2;
+    v.panX = (w - d.w * v.zoom) / 2; v.panY = (h - d.h * v.zoom) / 2;
     app.events.emit('view');
+  }
+  /** While a panel lies over the picture, shows the whole picture beside or above it. Returns what puts the old position back. */
+  makeRoomFor(panel: HTMLElement): () => void {
+    const c = this.canvas.getBoundingClientRect(), p = panel.getBoundingClientRect(), id = this.doc?.id, old = { ...app.view };
+    const over = p.left < c.right && p.right > c.left && p.top < c.bottom && p.bottom > c.top;
+    const right = over && p.left - c.left > 120 ? c.right - p.left : 0, bottom = over && !right && p.top - c.top > 80 ? c.bottom - p.top : 0;
+    if (id === undefined || !(right || bottom)) return () => {};
+    this.fit(right, bottom);
+    return () => { const v = app.views.get(id); if (v) { Object.assign(v, old); app.events.emit('view'); } };
   }
   setZoom(z: number, sx = this.cw / 2, sy = this.ch / 2) {
     if (!this.doc) return;

@@ -3,15 +3,17 @@ import { ICONS } from './icons';
 
 export interface DialogHandle { el: HTMLElement; body: HTMLElement; close: () => void; }
 
-let openCount = 0;
-export const dialogOpen = () => openCount > 0;
+/** Open dialogs, the newest last. Only that one listens to the keyboard. */
+const open: symbol[] = [];
+export const dialogOpen = () => open.length > 0;
 
 export function dialog(title: string, body: HTMLElement | HTMLElement[], opts: {
-  ok?: string; cancel?: string | false; onOk?: () => boolean | void | Promise<boolean | void>; onCancel?: () => void; wide?: boolean; extraButtons?: HTMLElement[];
+  ok?: string; cancel?: string | false; onOk?: () => boolean | void | Promise<boolean | void>; onCancel?: () => void; wide?: boolean; /** Beside the picture, without dimming it. */ side?: boolean; extraButtons?: HTMLElement[];
 } = {}): DialogHandle {
   const bodyEl = el('div', { class: 'dlg-body' }, ...(Array.isArray(body) ? body : [body]));
   let closed = false;
-  const close = () => { if (closed) return; closed = true; openCount--; overlay.remove(); document.removeEventListener('keydown', onKey, true); };
+  const me = Symbol(title);
+  const close = () => { if (closed) return; closed = true; open.splice(open.indexOf(me), 1); overlay.remove(); document.removeEventListener('keydown', onKey, true); };
   const cancel = () => { if (busy || closed) return; opts.onCancel?.(); close(); };
   let busy = false;
   const ok = async () => {
@@ -25,15 +27,16 @@ export function dialog(title: string, body: HTMLElement | HTMLElement[], opts: {
   const box = el('div', { class: 'dlg' + (opts.wide ? ' wide' : '') },
     el('div', { class: 'dlg-head' }, el('span', {}, title), el('button', { class: 'icon-btn', html: ICONS.close, title: 'Close', onclick: cancel })),
     bodyEl, footer);
-  const overlay = el('div', { class: 'dlg-overlay' }, box);
+  const overlay = el('div', { class: 'dlg-overlay' + (opts.side ? ' side-dlg' : '') }, box);
   const onKey = (e: KeyboardEvent) => {
+    if (open.at(-1) !== me) return;
     if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); cancel(); }
-    else if (e.key === 'Enter' && !(e.target instanceof HTMLTextAreaElement) && !(e.target instanceof HTMLSelectElement)) { e.preventDefault(); e.stopPropagation(); ok(); }
+    else if (e.key === 'Enter' && !(e.target instanceof HTMLTextAreaElement) && !(e.target instanceof HTMLSelectElement) && !(e.target as HTMLElement).closest?.('[data-own-enter]')) { e.preventDefault(); e.stopPropagation(); ok(); }
     else e.stopPropagation();
   };
   document.addEventListener('keydown', onKey, true);
   document.body.append(overlay);
-  openCount++;
+  open.push(me);
   // draggable by header
   const head = box.querySelector('.dlg-head') as HTMLElement;
   head.addEventListener('pointerdown', e => {
@@ -44,7 +47,7 @@ export function dialog(title: string, body: HTMLElement | HTMLElement[], opts: {
     const upf = () => { window.removeEventListener('pointermove', mv); window.removeEventListener('pointerup', upf); };
     window.addEventListener('pointermove', mv); window.addEventListener('pointerup', upf);
   });
-  setTimeout(() => (bodyEl.querySelector('input,select,textarea') as HTMLElement | null)?.focus(), 30);
+  setTimeout(() => { if (!box.contains(document.activeElement)) (bodyEl.querySelector('input,select,textarea') as HTMLElement | null)?.focus(); }, 30);
   return { el: box, body: bodyEl, close };
 }
 
