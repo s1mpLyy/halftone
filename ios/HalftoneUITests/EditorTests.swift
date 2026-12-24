@@ -29,6 +29,15 @@ final class EditorTests: XCTestCase {
         e.tap()
         return e
     }
+    /// Taps a look. If it isn't hittable that is a failure, but a touch in its middle still goes ahead, to show whether a finger works and to check the rest.
+    private func tapLook(_ e: XCUIElement, file: StaticString = #filePath, line: UInt = #line) {
+        guard e.waitForExistence(timeout: 10) else { return XCTFail("\(e) is missing", file: file, line: line) }
+        if e.isHittable { return e.tap() }
+        for _ in 0..<4 where !app.windows.firstMatch.frame.insetBy(dx: 20, dy: 0).contains(e.frame) { app.scrollViews.firstMatch.swipeLeft(velocity: .slow) } // out of sight
+        if e.isHittable { return e.tap() }
+        e.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+        XCTFail("\(e.identifier) isn't hittable; a finger \(e.isSelected ? "works" : "doesn't work either")", file: file, line: line)
+    }
     private var canvas: XCUIElement { find("canvas") }
     private func at(_ x: Double, _ y: Double) -> XCUICoordinate { canvas.coordinate(withNormalizedOffset: CGVector(dx: x, dy: y)) }
     private func openSample(_ id: String = "astronaut") {
@@ -240,17 +249,18 @@ final class EditorTests: XCTestCase {
 
     /// Trying ready-made looks, changing the strength, and saving settings for other photos.
     func testPresets() {
+        continueAfterFailure = true
         openSample("coffee")
         tap("Presets")
         XCTAssertTrue(find("preset-vivid").waitForExistence(timeout: 5))
         sleep(1)
         shot("60 Presets")
-        tap("preset-vivid")
+        tapLook(find("preset-vivid"))
         XCTAssertEqual(app.sliders["Strength"].value as? String, "100%")
         app.sliders["Strength"].adjust(toNormalizedSliderPosition: 0.8)
         XCTAssertNotEqual(app.sliders["Strength"].value as? String, "100%")
         tap("group-Film")
-        tap("preset-faded-print")
+        tapLook(find("preset-faded-print"))
         XCTAssertEqual(app.sliders["Strength"].value as? String, "100%", "a new look starts at full strength")
         sleep(1)
         shot("61 Faded Print")
@@ -260,7 +270,7 @@ final class EditorTests: XCTestCase {
         tap("Presets")
         XCTAssertTrue(find("preset-faded-print").waitForExistence(timeout: 5), "the preset in use should be in sight")
         XCTAssertTrue(find("preset-faded-print").isSelected)
-        tap("preset-sunny-roll")
+        tapLook(find("preset-sunny-roll"))
         app.buttons["Done"].firstMatch.tap()
         app.buttons["Layers"].firstMatch.tap()
         XCTAssertTrue(find("layer-Sunny Roll: Curves").waitForExistence(timeout: 5))
@@ -288,7 +298,7 @@ final class EditorTests: XCTestCase {
         openSample("cat")
         tap("Presets")
         tap("group-Yours")
-        mine.tap()
+        tapLook(mine)
         XCTAssertTrue(app.sliders["Strength"].waitForExistence(timeout: 5), "a saved preset should work on another photo")
         sleep(1)
         shot("65 Yours on Another Photo")
@@ -466,7 +476,8 @@ final class EditorTests: XCTestCase {
         closePanel()
         tap("Presets")
         sleep(1)
-        tap("preset-crisp")
+        continueAfterFailure = true // the audit below turns this off again
+        tapLook(find("preset-crisp"))
         try audit("presets")
         app.buttons["Cancel"].firstMatch.tap()
         tap("Crop")

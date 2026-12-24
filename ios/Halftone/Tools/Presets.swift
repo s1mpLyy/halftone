@@ -165,7 +165,7 @@ struct PresetPanel: View {
     }
     @ViewBuilder private func tile(_ p: Preset?) -> some View {
         let t = PresetTile(name: p?.name ?? "Original", selected: s.current?.id == p?.id) { s.choose(p) } picture: {
-            if let i = s.thumbs[p?.id ?? ""] { Image(uiImage: i).resizable().scaledToFill() } else { Color.white.opacity(0.08) }
+            if let i = s.thumbs[p?.id ?? ""] { Image(uiImage: i).resizable().scaledToFill() }
         }
         .accessibilityIdentifier("preset-\(p?.id ?? "none")")
         if let p, s.isOwn(p) {
@@ -207,9 +207,10 @@ private struct PresetTile<Picture: View>: View {
     var body: some View {
         Button(action: action) {
             VStack(spacing: 5) {
-                picture.frame(width: 80, height: 80).frame(maxWidth: .infinity)
-                    .background(.white.opacity(0.08))
+                Color.white.opacity(0.08).frame(height: 80)
+                    .overlay { picture.allowsHitTesting(false) }
                     .clipShape(.rect(cornerRadius: 14))
+                    .accessibilityHidden(true) // the button has the name
                     .overlay { if selected { RoundedRectangle(cornerRadius: 14).strokeBorder(Color.brand, lineWidth: 3) } }
                 Text(name).font(.caption).fontWeight(selected ? .semibold : .regular).lineLimit(1).minimumScaleFactor(0.7)
             }
