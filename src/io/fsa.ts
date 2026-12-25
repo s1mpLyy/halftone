@@ -13,7 +13,7 @@ const OPEN_TYPES: FilePickerAcceptType[] = [{
   description: 'Images and Halftone projects',
   accept: {
     'image/*': ['.png', '.jpg', '.jpeg', '.webp', '.gif', '.bmp', '.tif', '.tiff', '.svg', '.avif', '.ico'],
-    'image/vnd.adobe.photoshop': ['.psd'],
+    'image/vnd.adobe.photoshop': ['.psd', '.psb'],
     'application/x-halftone': ['.halftone'],
   },
 }];

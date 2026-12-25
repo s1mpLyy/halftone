@@ -10,7 +10,7 @@ import { deserialize, saveProjectFile } from './project';
 import { cannotPaint, pixelEdit } from '../core/edit';
 import { openErrorMessage, exportErrorMessage } from './errors';
 
-export const OPEN_ACCEPT = '.png,.jpg,.jpeg,.webp,.gif,.bmp,.tif,.tiff,.psd,.svg,.avif,.ico,.halftone,image/*';
+export const OPEN_ACCEPT = '.png,.jpg,.jpeg,.webp,.gif,.bmp,.tif,.tiff,.psd,.psb,.svg,.avif,.ico,.halftone,image/*';
 
 import { decodeImage, readDoc, exportDocWith, ext, baseName, EXT, type Fmt } from './codec';
 export { decodeImage, ext, baseName, EXT, type Fmt };
@@ -54,7 +54,7 @@ export async function placeFiles(files: (File | Blob)[], names?: string[]) {
     const f = files[i]; const name = names?.[i] || (f as File).name || 'Pasted';
     try {
       let c: Canvas;
-      if (ext(name) === 'psd') { const { doc } = readPSDFile(await f.arrayBuffer(), name); c = compositeNew(doc); }
+      if (ext(name) === 'psd' || ext(name) === 'psb') { const { doc } = readPSDFile(await f.arrayBuffer(), name); c = compositeNew(doc); }
       else c = await decodeImage(f, name);
       placeCanvas(c, baseName(name));
     } catch (err: any) { console.error(err); app.toast((await describeOpenError(f, name, err)).replace('Couldn’t open', 'Couldn’t place'), 'error'); }

@@ -1,7 +1,7 @@
 // Turns low-level failures (browser decode errors, JSON errors, out of memory) into messages
 // a person can act on. No DOM use, so it is tested in plain Node (test/errors.test.ts).
 
-export const OPENS = 'PNG, JPEG, WebP, GIF, BMP, TIFF, SVG, AVIF, ICO, PSD and .halftone projects';
+export const OPENS = 'PNG, JPEG, WebP, GIF, BMP, TIFF, SVG, AVIF, ICO, PSD, PSB and .halftone projects';
 
 const RAW = ['cr2', 'cr3', 'nef', 'nrw', 'arw', 'srf', 'sr2', 'dng', 'raf', 'orf', 'rw2', 'pef', 'srw', 'x3f', 'raw', '3fr', 'iiq', 'erf', 'mrw'];
 const OTHER: Record<string, string> = {
@@ -54,12 +54,11 @@ export function openErrorMessage(name: string, err: unknown, info: { size?: numb
     return `${lead} The project file is damaged or from a newer version of Halftone.`;
   }
   if (e === 'psd' || e === 'psb') {
-    if (/version|psb|large document/i.test(msg)) return `${lead} Large Document (PSB) files aren’t supported. Save it as a regular PSD first.`;
-    return `${lead} The PSD looks damaged or uses features we can’t read. Try saving it again from the app that made it.`;
+    return `${lead} The ${e.toUpperCase()} looks damaged or uses features we can’t read. Try saving it again from the app that made it.`;
   }
   if (e === 'svg') return `${lead} The SVG couldn’t be drawn. It may be damaged, or use external images or fonts.`;
   if (e === 'tif' || e === 'tiff') return `${lead} The TIFF looks damaged or uses a compression we can’t read. Try saving it as PNG.`;
-  const known = ['png', 'jpg', 'jpeg', 'jfif', 'webp', 'gif', 'bmp', 'ico', 'svg', 'tif', 'tiff', 'psd', 'avif', 'halftone'];
+  const known = ['png', 'jpg', 'jpeg', 'jfif', 'webp', 'gif', 'bmp', 'ico', 'svg', 'tif', 'tiff', 'psd', 'psb', 'avif', 'halftone'];
   if (e && !known.includes(e)) return `${lead} .${e} files aren’t supported. Halftone opens ${OPENS}.`;
   return `${lead} The file looks damaged, or isn’t really ${e ? 'a ' + e.toUpperCase() : 'an image'}. Halftone opens ${OPENS}.`;
 }
