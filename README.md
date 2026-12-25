@@ -80,6 +80,7 @@ npm run e2e:package     # packs it, installs it in a fresh Vite app, type-checks
 
 - Text layers are written as real Photoshop point text (font, size, colour, bold/italic, alignment, leading, tracking) and read back as editable Halftone text. Photoshop's own rendering is kept until you edit the text.
 - Every layer style above is written as a Photoshop layer effect and read back as an editable layer style (including disabled ones, the global light angle, effects on groups, and the patterns that pattern overlays use).
+- Color Balance and Black & White adjustment layers are written, read and stay editable. On import, a tint or a Color Balance layer with Preserve luminosity turned off is ignored, with a warning.
 - Approximated on import, with a warning: paragraph (box) text becomes point text, rotated/warped text loses its transform when edited, mixed styles use the first style, gradient/pattern strokes and glows become solid colours, non-inner bevel styles render as inner bevel. Vertical text and text on a path stay as pixels. Noise gradients become black to white, gradient midpoints become evenly spaced, gradient offsets and pattern rotation are not kept, and a pattern overlay whose pattern isn't in the file is dropped. Effects are drawn in Normal mode whatever blend mode the file gives them.
 
 ## Install and offline use
