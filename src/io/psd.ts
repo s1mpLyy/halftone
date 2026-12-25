@@ -51,7 +51,7 @@ function alphaToMask(m: Canvas): HTMLCanvasElement {
   return c;
 }
 
-function adjustFromPsd(a: any): { type: AdjustType; params: any } | null {
+function adjustFromPsd(a: any, warn: (m: string) => void = () => {}): { type: AdjustType; params: any } | null {
   const P = (t: AdjustType, p: any) => ({ type: t, params: { ...adjustDef(t).defaults(), ...p } });
   switch (a?.type) {
     case 'brightness/contrast': return P('brightnessContrast', { brightness: a.brightness ?? 0, contrast: a.contrast ?? 0 });
@@ -63,6 +63,24 @@ function adjustFromPsd(a: any): { type: AdjustType; params: any } | null {
     case 'threshold': return P('threshold', { level: a.level ?? 128 });
     case 'levels': { const c = a.channels?.[0]; if (!c) return null; return P('levels', { inBlack: c.shadowInput, inWhite: c.highlightInput, outBlack: c.shadowOutput, outWhite: c.highlightOutput, gamma: c.midtoneInput ?? 1 }); }
     case 'curves': { const c = a.channels?.[0]; if (!c) return null; return P('curves', { rgb: c.map((p: any) => [p.input, p.output]) }); }
+    case 'color balance': {
+      if (a.preserveLuminosity === false) warn('Color Balance: preserve luminosity is always on in Halftone');
+      const ch = (c: any) => ({ cyanRed: c?.cyanRed ?? 0, magentaGreen: c?.magentaGreen ?? 0, yellowBlue: c?.yellowBlue ?? 0 });
+      const s = ch(a.shadows), m = ch(a.midtones), h = ch(a.highlights);
+      return P('colorBalance', {
+        sCR: s.cyanRed, sMG: s.magentaGreen, sYB: s.yellowBlue,
+        mCR: m.cyanRed, mMG: m.magentaGreen, mYB: m.yellowBlue,
+        hCR: h.cyanRed, hMG: h.magentaGreen, hYB: h.yellowBlue,
+      });
+    }
+    case 'black & white': {
+      if (a.useTint) warn('Black & White: the tint isn’t kept');
+      const d = adjustDef('blackWhite').defaults();
+      return P('blackWhite', {
+        reds: a.reds ?? d.reds, yellows: a.yellows ?? d.yellows, greens: a.greens ?? d.greens,
+        cyans: a.cyans ?? d.cyans, blues: a.blues ?? d.blues, magentas: a.magentas ?? d.magentas,
+      });
+    }
   }
   return null;
 }
@@ -78,6 +96,16 @@ function adjustToPsd(l: Layer): any {
     case 'threshold': return { type: 'threshold', level: p.level };
     case 'levels': return { type: 'levels', channels: [{ shadowInput: p.inBlack, highlightInput: p.inWhite, shadowOutput: p.outBlack, highlightOutput: p.outWhite, midtoneInput: p.gamma }] };
     case 'curves': return { type: 'curves', channels: [p.rgb.map((q: number[]) => ({ input: Math.round(q[0]), output: Math.round(q[1]) }))] };
+    case 'colorBalance': return {
+      type: 'color balance', preserveLuminosity: true,
+      shadows: { cyanRed: p.sCR, magentaGreen: p.sMG, yellowBlue: p.sYB },
+      midtones: { cyanRed: p.mCR, magentaGreen: p.mMG, yellowBlue: p.mYB },
+      highlights: { cyanRed: p.hCR, magentaGreen: p.hMG, yellowBlue: p.hYB },
+    };
+    case 'blackWhite': return {
+      type: 'black & white', useTint: false,
+      reds: p.reds, yellows: p.yellows, greens: p.greens, cyans: p.cyans, blues: p.blues, magentas: p.magentas,
+    };
   }
   return null;
 }
@@ -95,7 +123,7 @@ export function readPSDFile(buf: ArrayBuffer, name: string): { doc: Doc; warning
       l.children = pl.children.map(conv).filter(Boolean) as Layer[];
       l.expanded = !!pl.opened;
     } else if ((pl as any).adjustment) {
-      const a = adjustFromPsd((pl as any).adjustment);
+      const a = adjustFromPsd((pl as any).adjustment, warn);
       if (!a) { warnings.add(`Adjustment “${(pl as any).adjustment.type}” isn’t supported and was skipped`); return null; }
       l = newLayer('adjustment', 1, 1, pl.name || 'Adjustment');
       l.adjust = a;
