@@ -9,10 +9,10 @@ import { deserialize, saveProjectFile } from './project';
 export function ext(name: string) { return (name.split('.').pop() || '').toLowerCase(); }
 export function baseName(name: string) { return name.replace(/\.[^.]+$/, ''); }
 
-/** Opens any supported file (image, PSD or .halftone project) as a document. `name` picks the format by extension. */
+/** Opens any supported file (image, PSD/PSB or .halftone project) as a document. `name` picks the format by extension. */
 export async function readDoc(f: Blob, name: string): Promise<{ doc: Doc; warnings: string[] }> {
   const e = ext(name);
-  if (e === 'psd' || f.type === 'image/vnd.adobe.photoshop') return readPSDFile(await f.arrayBuffer(), baseName(name));
+  if (e === 'psd' || e === 'psb' || f.type === 'image/vnd.adobe.photoshop') return readPSDFile(await f.arrayBuffer(), baseName(name));
   if (e === 'halftone' || e === 'json') return { doc: await deserialize(JSON.parse(await f.text())), warnings: [] };
   const c = await decodeImage(f, name);
   return { doc: docFromCanvas(c, baseName(name)), warnings: [] };

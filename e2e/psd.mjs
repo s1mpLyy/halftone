@@ -2,7 +2,7 @@
 // Builds a doc in the real app, saves it as PSD, checks the bytes with ag-psd in Node,
 // reopens the PSD in the app and compares the editable data and the rendered pixels.
 import { chromium } from 'playwright-core';
-import { readPsd } from 'ag-psd';
+import { readPsd, writePsd } from 'ag-psd';
 import assert from 'node:assert/strict';
 
 const b = await chromium.launch({ executablePath: process.env.CHROME || '/usr/bin/google-chrome', args: ['--no-sandbox'] });
@@ -189,6 +189,30 @@ ok('pattern overlay tiles the pattern', () => { const [a, b, c] = probe.pattern;
 ok('satin shades the shape inside its edges', () => { assert.ok(dark(probe.satin.edge) && light(probe.satin.centre), JSON.stringify(probe.satin)); });
 ok('group drop shadow is drawn', () => { assert.deepEqual(probe.group.below.slice(0, 3), [0, 0, 255]); assert.deepEqual(probe.group.inside.slice(0, 3), [255, 0, 0]); });
 ok('group shadow follows its children', () => { assert.deepEqual(probe.groupMoved.below.slice(0, 3), [0, 0, 255]); assert.ok(probe.groupMoved.oldShadowGone[2] < 200, JSON.stringify(probe.groupMoved)); });
+
+// PSB (large document) files open like PSD, and ones larger than a browser canvas are refused.
+const psbBytes = new Uint8Array(writePsd({ width: 40, height: 30 }, { psb: true }));
+const psb = await p.evaluate(async bytes => {
+  const H = window.__halftone;
+  const n0 = H.app.docs.length;
+  await H.IO.openFiles([new File([new Uint8Array(bytes)], 'small.psb')]);
+  const d = H.app.doc;
+  const out = { added: H.app.docs.length - n0, w: d.w, h: d.h, name: d.name, file: d.fileHandleName };
+  const head = new Uint8Array(26);
+  head.set([0x38, 0x42, 0x50, 0x53], 0);            // 8BPS
+  const v = new DataView(head.buffer);
+  v.setUint16(4, 2); v.setUint16(12, 3);            // PSB version, RGB
+  v.setUint32(14, 40000); v.setUint32(18, 40000);   // height, width
+  head[22] = 8; head[23] = 3;
+  try { H.PSD.readPSDFile(head.buffer, 'huge.psb'); out.big = ''; } catch (e) { out.big = e.message; }
+  out.bigShown = await H.IO.describeOpenError(new Blob([head]), 'huge.psb', new Error(out.big));
+  return out;
+}, Array.from(psbBytes));
+ok('PSB files open as documents', () => {
+  assert.equal(psb.added, 1); assert.equal(psb.w, 40); assert.equal(psb.h, 30);
+  assert.equal(psb.name, 'small'); assert.equal(psb.file, 'small.psb');
+});
+ok('oversized PSB reports the browser size limit', () => assert.match(psb.bigShown, /larger than the browser can hold/));
 
 console.log(errs.length ? 'ERRORS:\n' + errs.join('\n') : 'ERRORS:');
 await b.close();

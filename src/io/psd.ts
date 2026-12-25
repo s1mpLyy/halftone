@@ -4,6 +4,7 @@ import { compositeNew } from '../render/composite';
 import { adjustDef, type AdjustType } from '../ops/adjust';
 import { effectsToStyles, patternToPsd, patternsOf, stylesToEffects, textFromPsd, textToPsd } from './psdmap';
 import { Doc, type Layer, newLayer, BLEND_MODES, fontString, type TextData } from '../core/doc';
+import { sizeProblem } from '../core/docops';
 
 /** Em-top → alphabetic-baseline distance as a fraction of font size, measured with the browser's font. */
 const ascentCache = new Map<string, number>();
@@ -82,7 +83,18 @@ function adjustToPsd(l: Layer): any {
   return null;
 }
 
+/** Pixel size from the PSD/PSB header (rows come before columns), or a message when a browser canvas can't hold it. */
+function psdSizeProblem(buf: ArrayBuffer): string | null {
+  if (buf.byteLength < 26) return null;
+  const v = new DataView(buf);
+  if (v.getUint32(0) !== 0x38425053) return null;   // '8BPS'
+  const w = v.getUint32(18), h = v.getUint32(14);
+  return w >= 1 && h >= 1 ? sizeProblem(w, h) : null;
+}
+
 export function readPSDFile(buf: ArrayBuffer, name: string): { doc: Doc; warnings: string[] } {
+  const tooBig = psdSizeProblem(buf);
+  if (tooBig) throw new Error(tooBig);
   const psd: Psd = readPsd(buf, { skipThumbnail: true });
   const doc = new Doc(psd.width, psd.height, name);
   const warnings = new Set<string>();

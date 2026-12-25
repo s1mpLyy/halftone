@@ -26,7 +26,7 @@
         "image/bmp": [".bmp"],
         "image/tiff": [".tif", ".tiff"],
         "image/svg+xml": [".svg"],
-        "image/vnd.adobe.photoshop": [".psd"],
+        "image/vnd.adobe.photoshop": [".psd", ".psb"],
         "application/x-halftone": [".halftone"]
       }
     }
