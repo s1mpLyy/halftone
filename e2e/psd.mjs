@@ -2,7 +2,7 @@
 // Builds a doc in the real app, saves it as PSD, checks the bytes with ag-psd in Node,
 // reopens the PSD in the app and compares the editable data and the rendered pixels.
 import { chromium } from 'playwright-core';
-import { readPsd } from 'ag-psd';
+import { readPsd, writePsd } from 'ag-psd';
 import assert from 'node:assert/strict';
 
 const b = await chromium.launch({ executablePath: process.env.CHROME || '/usr/bin/google-chrome', args: ['--no-sandbox'] });
@@ -62,6 +62,12 @@ const res = await p.evaluate(async ({ STYLES, TEXTS, BOX_STYLES, GROUP_STYLES })
   { const gx = inG.canvas.getContext('2d'); gx.fillStyle = '#ffaa00'; gx.beginPath(); gx.arc(120, 330, 40, 0, 7); gx.fill(); }
   g.children = [inG]; g.styles = structuredClone(GROUP_STYLES);
   doc.layers.push(g);
+  const cb = H.newLayer('adjustment', 1, 1, 'Color Balance');
+  cb.adjust = { type: 'colorBalance', params: { sCR: 12, sMG: -8, sYB: 5, mCR: 20, mMG: -15, mYB: 10, hCR: -6, hMG: 9, hYB: -12 } };
+  doc.layers.push(cb);
+  const bw = H.newLayer('adjustment', 1, 1, 'Black & White');
+  bw.adjust = { type: 'blackWhite', params: { reds: 55, yellows: 70, greens: 30, cyans: 65, blues: 25, magentas: 90 } };
+  doc.layers.push(bw);
 
   // Where does the browser actually draw the baseline of "HHH"? Bottom of the ink of a capital H.
   const ink = layers[2].canvas.getContext('2d').getImageData(0, 0, doc.w, doc.h).data;
@@ -88,7 +94,7 @@ const res = await p.evaluate(async ({ STYLES, TEXTS, BOX_STYLES, GROUP_STYLES })
   return {
     bytes, writeWarnings: w.warnings, readWarnings: r.warnings, bottom,
     meanDiff: diff / before.length, editDiff: editDiff / pxBefore.length,
-    layers: d2.layers.map(l => ({ name: l.name, kind: l.kind, text: l.text, styles: l.styles, children: l.children.length })),
+    layers: d2.layers.map(l => ({ name: l.name, kind: l.kind, text: l.text, styles: l.styles, adjust: l.adjust, children: l.children.length })),
   };
 }, { STYLES, TEXTS, BOX_STYLES, GROUP_STYLES });
 
@@ -110,6 +116,12 @@ ok('group effects reopen on the group', () => {
   const g = res.layers.find(l => l.name === 'FX group');
   assert.equal(g.kind, 'group'); assert.equal(g.children, 1);
   assert.deepEqual(g.styles, GROUP_STYLES);
+});
+const CB = { type: 'colorBalance', params: { sCR: 12, sMG: -8, sYB: 5, mCR: 20, mMG: -15, mYB: 10, hCR: -6, hMG: 9, hYB: -12 } };
+const BW = { type: 'blackWhite', params: { reds: 55, yellows: 70, greens: 30, cyans: 65, blues: 25, magentas: 90 } };
+ok('color balance and black & white adjustments reopen', () => {
+  assert.deepEqual(res.layers.find(l => l.name === 'Color Balance').adjust, CB);
+  assert.deepEqual(res.layers.find(l => l.name === 'Black & White').adjust, BW);
 });
 ok('rendered pixels match after the round trip', () => assert.ok(res.meanDiff < 0.5, 'mean channel diff ' + res.meanDiff));
 ok('editing reopened text redraws it in place', () => assert.ok(res.editDiff < 0.5, 'mean channel diff ' + res.editDiff));
@@ -189,6 +201,33 @@ ok('pattern overlay tiles the pattern', () => { const [a, b, c] = probe.pattern;
 ok('satin shades the shape inside its edges', () => { assert.ok(dark(probe.satin.edge) && light(probe.satin.centre), JSON.stringify(probe.satin)); });
 ok('group drop shadow is drawn', () => { assert.deepEqual(probe.group.below.slice(0, 3), [0, 0, 255]); assert.deepEqual(probe.group.inside.slice(0, 3), [255, 0, 0]); });
 ok('group shadow follows its children', () => { assert.deepEqual(probe.groupMoved.below.slice(0, 3), [0, 0, 255]); assert.ok(probe.groupMoved.oldShadowGone[2] < 200, JSON.stringify(probe.groupMoved)); });
+
+// Settings Halftone can't represent come back as warnings on import.
+const adjBytes = new Uint8Array(writePsd({
+  width: 20, height: 10,
+  children: [
+    { name: 'cb', adjustment: { type: 'color balance', shadows: { cyanRed: 10, magentaGreen: 0, yellowBlue: -5 }, midtones: { cyanRed: 0, magentaGreen: 0, yellowBlue: 0 }, highlights: { cyanRed: 0, magentaGreen: 0, yellowBlue: 0 }, preserveLuminosity: false } },
+    { name: 'bw', adjustment: { type: 'black & white', reds: 40, yellows: 60, greens: 40, cyans: 60, blues: 20, magentas: 80, useTint: true } },
+  ],
+}));
+const adj = await p.evaluate(bytes => {
+  const H = window.__halftone;
+  const r = H.PSD.readPSDFile(new Uint8Array(bytes).buffer, 'adjust.psd');
+  return { warnings: r.warnings, layers: r.doc.layers.map(l => ({ name: l.name, adjust: l.adjust })) };
+}, Array.from(adjBytes));
+ok('color balance and black & white keep their values on import', () => {
+  assert.equal(adj.layers[0].adjust.type, 'colorBalance');
+  assert.equal(adj.layers[0].adjust.params.sCR, 10);
+  assert.equal(adj.layers[0].adjust.params.sYB, -5);
+  assert.equal(adj.layers[1].adjust.type, 'blackWhite');
+  assert.equal(adj.layers[1].adjust.params.reds, 40);
+  assert.equal(adj.layers[1].adjust.params.magentas, 80);
+});
+ok('unmappable color balance and black & white settings warn', () => {
+  assert.equal(adj.warnings.length, 2, JSON.stringify(adj.warnings));
+  assert.match(adj.warnings[0], /preserve luminosity/i);
+  assert.match(adj.warnings[1], /tint/i);
+});
 
 console.log(errs.length ? 'ERRORS:\n' + errs.join('\n') : 'ERRORS:');
 await b.close();
