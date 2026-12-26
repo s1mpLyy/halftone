@@ -16,10 +16,8 @@ Fixes and gaps in what is already there.
 
 **PSD files**
 
-- Warn when a blend mode is not supported ([#15](https://github.com/s1mplyy/halftone/issues/15))
 - Keep per-channel curves, and warn about per-channel levels ([#16](https://github.com/s1mplyy/halftone/issues/16))
 - Keep Color Balance and Black & White adjustment layers ([#17](https://github.com/s1mplyy/halftone/issues/17))
-- Open PSB (large document) files ([#18](https://github.com/s1mplyy/halftone/issues/18))
 
 **Reliability**
 
