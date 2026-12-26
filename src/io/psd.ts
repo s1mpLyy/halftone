@@ -23,11 +23,13 @@ export function fontAscent(font: string, bold: boolean, italic: boolean): number
 }
 
 const toPsdBlend = (op: GlobalCompositeOperation): any => (op === 'source-over' ? 'normal' : op === 'lighter' ? 'linear dodge' : op.replace('-', ' '));
-function fromPsdBlend(b?: string): GlobalCompositeOperation {
+function fromPsdBlend(b: string | undefined, warn: (message: string) => void): GlobalCompositeOperation {
   if (!b || b === 'normal' || b === 'pass through') return 'source-over';
   if (b === 'linear dodge') return 'lighter';
   const op = b.replace(' ', '-') as GlobalCompositeOperation;
-  return BLEND_MODES.some(m => m[1] === op) ? op : 'source-over';
+  if (BLEND_MODES.some(m => m[1] === op)) return op;
+  warn(`Blend mode “${b}” isn’t supported and is shown as Normal`);
+  return 'source-over';
 }
 
 /** Grayscale PSD mask (white = visible) → our doc-sized alpha mask. */
@@ -112,7 +114,7 @@ export function readPSDFile(buf: ArrayBuffer, name: string): { doc: Doc; warning
     l.opacity = pl.opacity ?? 1;
     l.visible = !pl.hidden;
     l.clip = !!pl.clipping;
-    l.blend = fromPsdBlend(pl.blendMode);
+    l.blend = fromPsdBlend(pl.blendMode, warn);
     if (pl.effects && l.kind !== 'adjustment') {
       l.styles = effectsToStyles(pl.effects, globalAngle, warn, psd.patterns);
     }
