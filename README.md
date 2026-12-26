@@ -10,7 +10,7 @@ A layered photo editor that runs entirely in the browser. There is no server and
 
 - Layers, masks, 17 blend modes, adjustment layers, layer styles, editable text and shapes
 - Brushes, healing, clone stamp, selections, free transform, warp and liquify
-- Opens and saves PSD (with layers, editable text and layer effects), PNG, JPEG, WebP, GIF, TIFF, BMP, SVG and PDF export
+- Opens PSD and PSB (with layers, editable text and layer effects) and saves PSD, PNG, JPEG, WebP, GIF, TIFF, BMP, SVG and PDF export
 - On-device background removal and subject selection
 - Installable, works offline, autosaves
 - Works on phones and tablets: pinch to zoom, two fingers to pan, one finger to paint, with a phone layout for small screens
@@ -64,7 +64,7 @@ npm run e2e:package     # packs it, installs it in a fresh Vite app, type-checks
 
 ## Features
 
-- **Files:** open PNG, JPEG, WebP, GIF, BMP, TIFF, SVG, PSD; save or export PNG, JPEG, WebP, GIF, BMP, TIFF, SVG, PDF, PSD (with layers, editable text and layer effects) and the `.halftone` project format (keeps text, shapes, adjustment layers and styles editable). Save writes back to the opened file, drag and drop, paste from the clipboard, autosave to OPFS with restore on reload.
+- **Files:** open PNG, JPEG, WebP, GIF, BMP, TIFF, SVG, PSD, PSB; save or export PNG, JPEG, WebP, GIF, BMP, TIFF, SVG, PDF, PSD (with layers, editable text and layer effects) and the `.halftone` project format (keeps text, shapes, adjustment layers and styles editable). Save writes back to the opened file, drag and drop, paste from the clipboard, autosave to OPFS with restore on reload.
 - **Layers:** groups, opacity, 17 blend modes, layer masks, clipping masks, locks, merge/flatten, drag to reorder.
 - **Undo:** command-based history (pixel patches + structural snapshots) with a clickable history panel.
 - **View:** zoom, pan, rulers, draggable guides, grid, snapping, pixel grid at high zoom, multiple documents in tabs.
@@ -87,7 +87,7 @@ npm run e2e:package     # packs it, installs it in a fresh Vite app, type-checks
 A production build is a Progressive Web App:
 
 - **Works offline.** `dist/sw.js` caches the whole app on the first visit (the AI runtime and models are cached the first time you use an AI feature instead); after that Halftone opens and every tool, filter and format works with no network. When a new version is deployed, a "new version is ready" notice offers to reload (unsaved images are kept and offered back).
-- **Installable.** Chrome and Edge show an install button in the address bar (also **File → Install Halftone…**); Safari uses Share → Add to Dock / Home Screen. The installed app registers as an "Open with" handler for PNG, JPEG, WebP, GIF, BMP, TIFF, SVG, PSD and `.halftone` files.
+- **Installable.** Chrome and Edge show an install button in the address bar (also **File → Install Halftone…**); Safari uses Share → Add to Dock / Home Screen. The installed app registers as an "Open with" handler for PNG, JPEG, WebP, GIF, BMP, TIFF, SVG, PSD, PSB and `.halftone` files.
 - **Save back to the same file.** Where the browser has the File System Access API (Chrome, Edge, Opera), **Open** keeps a handle to the file and **Save** (Ctrl+S) writes back to it, in its own format. **Save as…** (Ctrl+Shift+S) picks a new file and format, and **File → Open recent** reopens files from earlier sessions. Firefox and Safari fall back to the file picker and downloads.
 - **Autosave in OPFS.** While anything is unsaved, open images are copied every 20 s to the Origin Private File System (one PNG per layer plus a `session.json` written last, so a crash mid-save keeps the previous copy). Browsers that can't write OPFS from the page use IndexedDB instead. The copy is dropped once everything is saved.
 

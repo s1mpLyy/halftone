@@ -274,7 +274,7 @@ const welcome = el('div', { class: 'welcome' },
   el('div', { class: 'wl-actions' },
     el('button', { class: 'btn primary big', onclick: openWithPicker }, 'Open image…'),
     el('button', { class: 'btn big', onclick: D.newDocDialog }, 'New image…')),
-  el('p', { class: 'hint' }, 'Or drop files anywhere, or paste an image with Ctrl+V. Opens PNG, JPEG, WebP, GIF, BMP, TIFF, SVG, PSD and more.'),
+  el('p', { class: 'hint' }, 'Or drop files anywhere, or paste an image with Ctrl+V. Opens PNG, JPEG, WebP, GIF, BMP, TIFF, SVG, PSD, PSB and more.'),
   el('h2', { class: 'wl-sub' }, 'No photo handy? Try a sample'),
   sampleRow(() => demoDoc()));
 work.append(welcome);
