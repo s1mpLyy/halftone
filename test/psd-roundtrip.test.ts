@@ -198,6 +198,16 @@ test('gradients: separate PSD colour and opacity stops merge into one list', () 
   assert.deepEqual(stops, [{ pos: 0, color: '#000000', opacity: 1 }, { pos: 0.5, color: '#808080', opacity: 0 }, { pos: 1, color: '#ffffff', opacity: 0 }]);
 });
 
+test('shape burst gradient overlays open as radial, with a warning', () => {
+  const psd = roundTrip([{ name: 'burst', effects: { gradientOverlay: [{ enabled: true, type: 'shape burst', gradient: {
+    name: 'g', type: 'solid', colorStops: [{ color: { r: 0, g: 0, b: 0 }, location: 0, midpoint: 0.5 }, { color: { r: 255, g: 255, b: 255 }, location: 1, midpoint: 0.5 }],
+    opacityStops: [{ opacity: 1, location: 0, midpoint: 0.5 }, { opacity: 1, location: 1, midpoint: 0.5 }] } }] } }]);
+  const warnings: string[] = [];
+  const st = effectsToStyles(psd.children![0].effects, 120, w => warnings.push(w));
+  assert.equal(st?.gradientOverlay?.style, 'radial');
+  assert.deepEqual(warnings, ['Shape burst gradients are shown as radial']);
+});
+
 test('gradient lookup table and fill', () => {
   const lut = gradientLut([{ pos: 0, color: '#000000', opacity: 1 }, { pos: 1, color: '#ffffff', opacity: 0 }]);
   assert.deepEqual(Array.from(lut.subarray(0, 4)), [0, 0, 0, 255]);

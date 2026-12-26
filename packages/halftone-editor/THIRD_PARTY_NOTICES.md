@@ -55,7 +55,7 @@ https://github.com/microsoft/onnxruntime/blob/main/ThirdPartyNotices.txt
 | [@protobufjs/path](https://github.com/dcodeIO/protobuf.js) | 1.1.2 | BSD-3-Clause |
 | [@protobufjs/pool](https://github.com/dcodeIO/protobuf.js) | 1.1.0 | BSD-3-Clause |
 | [@protobufjs/utf8](https://github.com/protobufjs/protobuf.js) | 1.1.2 | BSD-3-Clause |
-| [ag-psd](https://github.com/Agamnentzar/ag-psd) | 34.2.6 | MIT |
+| [ag-psd](https://github.com/Agamnentzar/ag-psd) | 34.2.8 | MIT |
 | [base64-js](https://github.com/beatgammit/base64-js) | 1.5.1 | MIT |
 | [flatbuffers](https://github.com/google/flatbuffers) | 25.9.23 | Apache-2.0 |
 | [gifenc](https://github.com/mattdesl/gifenc) | 1.0.3 | MIT |
@@ -348,7 +348,7 @@ THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 ```
 
-### ag-psd@34.2.6
+### ag-psd@34.2.8
 
 ```
 The MIT License (MIT)
