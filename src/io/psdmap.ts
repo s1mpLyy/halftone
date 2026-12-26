@@ -164,8 +164,9 @@ export function effectsToStyles(fx: LayerEffectsInfo | undefined, globalAngle: n
   if (go) {
     extra(fx.gradientOverlay, 'gradient overlay');
     if (go.offset && (Math.abs(go.offset.x) > 0.01 || Math.abs(go.offset.y) > 0.01)) warn('Gradient overlay offsets aren’t kept');
+    if (go.type === 'shape burst') warn('Shape burst gradients are shown as radial');
     st.gradientOverlay = {
-      enabled: on(go), opacity: r2(go.opacity ?? 1), style: go.type || 'linear', angle: go.angle ?? 90,
+      enabled: on(go), opacity: r2(go.opacity ?? 1), style: go.type === 'shape burst' ? 'radial' : go.type || 'linear', angle: go.angle ?? 90,
       scale: r2(go.scale ?? 100), reverse: !!go.reverse, stops: gradientFromPsd(go.gradient as any, warn),
     };
   }
