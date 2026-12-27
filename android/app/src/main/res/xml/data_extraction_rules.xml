@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Projects hold people's photos, so they aren't backed up online. Moving to a new phone takes them along. -->
+<data-extraction-rules>
+    <cloud-backup>
+        <exclude domain="file" path="projects/" />
+    </cloud-backup>
+    <device-transfer />
+</data-extraction-rules>

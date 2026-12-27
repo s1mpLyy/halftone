@@ -413,6 +413,20 @@ for (const [control, expectedWidth] of [['Cancel', 60], ['Close', 60], ['OK', 30
     assert(actual === expectedWidth, 'expected width ' + expectedWidth + ', got ' + actual);
   });
 }
+await check('close image dialog keyboard: Enter confirms with focus on the tab button', async () => {
+  await fresh(60, 40);
+  await ev(`${H}.A.newLayerAction()`);
+  assert(await ev(`${H}.app.doc.dirty`), 'image must have unsaved changes');
+  const close = p.locator('.tab.active').getByRole('button', { name: 'Close', exact: true });
+  await close.click();
+  const dlg = p.locator('.dlg');
+  await dlg.getByText('Close image', { exact: true }).waitFor();
+  assert(await close.evaluate(b => b === document.activeElement), 'focus did not stay on the tab button');
+  await p.keyboard.press('Enter');
+  await p.waitForFunction(() => document.querySelectorAll('.dlg').length !== 1);
+  assert(await dlg.count() === 0, 'a duplicate close dialog opened');
+  assert(await ev(`${H}.app.docs.length`) === 0, 'image was not closed');
+});
 await check('rapid Enter in a dialog applies once', async () => {
   await fresh();
   const h0 = await ev(`${H}.app.doc.history.index`);

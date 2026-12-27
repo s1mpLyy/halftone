@@ -21,7 +21,15 @@ test('empty, damaged and too-large files', () => {
   assert.match(openErrorMessage('big.png', new RangeError('Array buffer allocation failed')), /too large/);
   assert.match(openErrorMessage('p.halftone', new SyntaxError('Unexpected token')), /isn’t a Halftone project/);
   assert.match(openErrorMessage('x.psd', new Error('Invalid signature')), /PSD looks damaged/);
+  assert.match(openErrorMessage('x.psb', new Error('Invalid PSD file version: 7')), /PSB looks damaged/);
   for (const m of [openErrorMessage('a.png', decodeErr), openErrorMessage('IMG.HEIC', decodeErr)]) assert.ok(m.startsWith('Couldn’t open '), m);
+});
+
+test('PSB files open and report size and damage like PSD', () => {
+  const big = new RangeError('40000 × 40000 px is larger than the browser can hold (up to 268 megapixels)');
+  assert.match(openErrorMessage('big.psb', big), /^Couldn’t open big\.psb\. 40000 × 40000 px is larger than the browser can hold/);
+  assert.match(openErrorMessage('a.psb', new Error('Invalid signature')), /PSB looks damaged/);
+  assert.doesNotMatch(openErrorMessage('a.psb', decodeErr), /aren’t supported/);
 });
 
 test('sniff() reads magic bytes', () => {

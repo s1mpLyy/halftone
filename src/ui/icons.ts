@@ -9,6 +9,7 @@ export const ICONS: Record<string, string> = {
   polyLasso: s('<path d="M5 8l7-4 7 6-3 8-9-1z" stroke-dasharray="3 2"/><circle cx="5" cy="8" r="1"/><circle cx="12" cy="4" r="1"/><circle cx="19" cy="10" r="1"/>'),
   wand: s('<path d="M4 20L15 9"/><path d="M15 9l2-2"/><path d="M17 3v2M21 7h-2M19.5 4.5l-1.2 1.2M13 5l1 1M19 11l-1-1"/>'),
   objectSelect: s('<path d="M3 7V3h4M17 3h4v4M21 17v4h-4M7 21H3v-4"/><path d="M8 17c0-3 1.5-4.5 4-4.5s4 1.5 4 4.5"/><circle cx="12" cy="9" r="2.5"/>'),
+  presets: s('<path d="M10 4l1.6 4.4L16 10l-4.4 1.6L10 16l-1.6-4.4L4 10l4.4-1.6z"/><path d="M18 14l.9 2.1L21 17l-2.1.9L18 20l-.9-2.1L15 17l2.1-.9zM18 3v3M16.5 4.5h3"/>'),
   crop: s('<path d="M6 2v16h16"/><path d="M2 6h16v16"/>'),
   straighten: s('<path d="M3 17l18-8"/><path d="M3 20h18" stroke-dasharray="2 2"/>'),
   eyedropper: s('<path d="M14 4l6 6-2 2-6-6z"/><path d="M13 7l-8 8-1 4 4-1 8-8"/>'),

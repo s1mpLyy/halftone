@@ -30,6 +30,12 @@ scikit-image's sample data (https://github.com/scikit-image/scikit-image, `skima
 | `cat.jpg` | Chelsea the cat, by Stefan van der Walt | CC0 1.0 |
 | `rocket.jpg` | DSCOVR launch on Falcon 9, SpaceX | Public domain (SpaceX) |
 
+## Android app
+
+The Android app includes AndroidX and Jetpack Compose (Copyright The Android Open Source Project), Kotlin and
+kotlinx.coroutines (Copyright JetBrains s.r.o. and contributors), and icons from Material Symbols (Copyright Google
+LLC). All are licensed under the Apache License 2.0, whose full text is at the end of this file.
+
 ## ONNX Runtime WebAssembly
 
 The `ort-wasm-*.wasm` and `.mjs` files come from `onnxruntime-web` (MIT, Copyright (c) Microsoft Corporation).
@@ -49,7 +55,7 @@ https://github.com/microsoft/onnxruntime/blob/main/ThirdPartyNotices.txt
 | [@protobufjs/path](https://github.com/dcodeIO/protobuf.js) | 1.1.2 | BSD-3-Clause |
 | [@protobufjs/pool](https://github.com/dcodeIO/protobuf.js) | 1.1.0 | BSD-3-Clause |
 | [@protobufjs/utf8](https://github.com/protobufjs/protobuf.js) | 1.1.2 | BSD-3-Clause |
-| [ag-psd](https://github.com/Agamnentzar/ag-psd) | 34.2.6 | MIT |
+| [ag-psd](https://github.com/Agamnentzar/ag-psd) | 34.2.8 | MIT |
 | [base64-js](https://github.com/beatgammit/base64-js) | 1.5.1 | MIT |
 | [flatbuffers](https://github.com/google/flatbuffers) | 25.9.23 | Apache-2.0 |
 | [gifenc](https://github.com/mattdesl/gifenc) | 1.0.3 | MIT |
@@ -342,7 +348,7 @@ THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 ```
 
-### ag-psd@34.2.6
+### ag-psd@34.2.8
 
 ```
 The MIT License (MIT)

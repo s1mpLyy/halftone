@@ -9,7 +9,7 @@ if (!process.env.URL && !(await up())) {
   for (let i = 0; i < 50 && !(await up()); i++) await new Promise(r => setTimeout(r, 200));
 }
 let failed = false;
-for (const script of ['e2e/full.mjs', 'e2e/firstrun.mjs', 'e2e/mobile.mjs', 'e2e/psd.mjs', 'e2e/region.mjs', 'e2e/fastpaths.mjs', 'e2e/qa.mjs']) {
+for (const script of ['e2e/full.mjs', 'e2e/firstrun.mjs', 'e2e/mobile.mjs', 'e2e/presets.mjs', 'e2e/psd.mjs', 'e2e/region.mjs', 'e2e/fastpaths.mjs', 'e2e/qa.mjs']) {
   const r = spawnSync(process.execPath, [script], { stdio: 'inherit', env: { ...process.env, URL: URL_ } });
   if (r.status !== 0) { failed = true; console.log(`${script} failed`); }
 }

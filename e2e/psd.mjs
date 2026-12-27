@@ -2,7 +2,7 @@
 // Builds a doc in the real app, saves it as PSD, checks the bytes with ag-psd in Node,
 // reopens the PSD in the app and compares the editable data and the rendered pixels.
 import { chromium } from 'playwright-core';
-import { readPsd } from 'ag-psd';
+import { readPsd, writePsd } from 'ag-psd';
 import assert from 'node:assert/strict';
 
 const b = await chromium.launch({ executablePath: process.env.CHROME || '/usr/bin/google-chrome', args: ['--no-sandbox'] });
@@ -93,6 +93,42 @@ const res = await p.evaluate(async ({ STYLES, TEXTS, BOX_STYLES, GROUP_STYLES })
 }, { STYLES, TEXTS, BOX_STYLES, GROUP_STYLES });
 
 const ok = (name, fn) => { try { fn(); console.log('ok  ', name); } catch (e) { errs.push(name + ': ' + e.message); console.log('FAIL', name, e.message); } };
+
+// Use external PSD blend names rather than Halftone's exporter so unsupported
+// modes actually appear in the input bytes.
+const unsupportedModes = ['vivid light', 'hard mix', 'subtract', 'divide', 'linear burn', 'dissolve'];
+const blendFixture = writePsd({
+  width: 8, height: 8,
+  imageData: { width: 8, height: 8, data: new Uint8ClampedArray(8 * 8 * 4) },
+  children: [
+    ...unsupportedModes.map(blendMode => ({ name: blendMode, blendMode })),
+    { name: 'repeat', blendMode: 'vivid light' },
+    { name: 'Normal', blendMode: 'normal' },
+    { name: 'Multiply', blendMode: 'multiply' },
+    { name: 'Linear Dodge', blendMode: 'linear dodge' },
+    { name: 'Pass Through', blendMode: 'pass through', children: [{ name: 'Child' }] },
+  ],
+}, { generateThumbnail: false, noBackground: true });
+const blendImport = await p.evaluate(bytes => {
+  const { doc, warnings } = window.__halftone.PSD.readPSDFile(Uint8Array.from(bytes).buffer, 'blends.psd');
+  return { layers: Object.fromEntries(doc.layers.map(l => [l.name, l.blend])), warnings };
+}, Array.from(new Uint8Array(blendFixture)));
+ok('unsupported PSD blends fall back to Normal with one warning per mode', () => {
+  for (const mode of unsupportedModes) {
+    assert.equal(blendImport.layers[mode], 'source-over', mode);
+    const warnings = blendImport.warnings.filter(w => w.toLowerCase().includes(mode));
+    assert.equal(warnings.length, 1, mode);
+    assert.match(warnings[0], /Normal/);
+  }
+  assert.equal(blendImport.warnings.length, unsupportedModes.length);
+});
+ok('supported and pass-through PSD blends do not warn', () => {
+  assert.equal(blendImport.layers.Normal, 'source-over');
+  assert.equal(blendImport.layers.Multiply, 'multiply');
+  assert.equal(blendImport.layers['Linear Dodge'], 'lighter');
+  assert.equal(blendImport.layers['Pass Through'], 'source-over');
+  assert.ok(!blendImport.warnings.some(w => /multiply|linear dodge|pass through/i.test(w)));
+});
 
 ok('no warnings on write or read', () => { assert.deepEqual(res.writeWarnings, []); assert.deepEqual(res.readWarnings, []); });
 ok('text layers reopen as editable text', () => {
@@ -189,6 +225,30 @@ ok('pattern overlay tiles the pattern', () => { const [a, b, c] = probe.pattern;
 ok('satin shades the shape inside its edges', () => { assert.ok(dark(probe.satin.edge) && light(probe.satin.centre), JSON.stringify(probe.satin)); });
 ok('group drop shadow is drawn', () => { assert.deepEqual(probe.group.below.slice(0, 3), [0, 0, 255]); assert.deepEqual(probe.group.inside.slice(0, 3), [255, 0, 0]); });
 ok('group shadow follows its children', () => { assert.deepEqual(probe.groupMoved.below.slice(0, 3), [0, 0, 255]); assert.ok(probe.groupMoved.oldShadowGone[2] < 200, JSON.stringify(probe.groupMoved)); });
+
+// PSB (large document) files open like PSD, and ones larger than a browser canvas are refused.
+const psbBytes = new Uint8Array(writePsd({ width: 40, height: 30 }, { psb: true }));
+const psb = await p.evaluate(async bytes => {
+  const H = window.__halftone;
+  const n0 = H.app.docs.length;
+  await H.IO.openFiles([new File([new Uint8Array(bytes)], 'small.psb')]);
+  const d = H.app.doc;
+  const out = { added: H.app.docs.length - n0, w: d.w, h: d.h, name: d.name, file: d.fileHandleName };
+  const head = new Uint8Array(26);
+  head.set([0x38, 0x42, 0x50, 0x53], 0);            // 8BPS
+  const v = new DataView(head.buffer);
+  v.setUint16(4, 2); v.setUint16(12, 3);            // PSB version, RGB
+  v.setUint32(14, 40000); v.setUint32(18, 40000);   // height, width
+  head[22] = 8; head[23] = 3;
+  try { H.PSD.readPSDFile(head.buffer, 'huge.psb'); out.big = ''; } catch (e) { out.big = e.message; }
+  out.bigShown = await H.IO.describeOpenError(new Blob([head]), 'huge.psb', new Error(out.big));
+  return out;
+}, Array.from(psbBytes));
+ok('PSB files open as documents', () => {
+  assert.equal(psb.added, 1); assert.equal(psb.w, 40); assert.equal(psb.h, 30);
+  assert.equal(psb.name, 'small'); assert.equal(psb.file, 'small.psb');
+});
+ok('oversized PSB reports the browser size limit', () => assert.match(psb.bigShown, /larger than the browser can hold/));
 
 console.log(errs.length ? 'ERRORS:\n' + errs.join('\n') : 'ERRORS:');
 await b.close();

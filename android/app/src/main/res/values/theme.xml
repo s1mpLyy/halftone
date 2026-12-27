@@ -1,0 +1,8 @@
+<resources>
+    <color name="logo_background">#17181d</color>
+    <!-- the first frame, before Compose draws -->
+    <style name="Theme.Halftone" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/window</item>
+    </style>
+    <color name="window">#fff8f5</color>
+</resources>

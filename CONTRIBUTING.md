@@ -91,6 +91,14 @@ With `npx vite preview --port 4173` running on a fresh build:
 
 The full `npm run e2e` takes about 15 minutes. While you work, run a single script against a preview server, for example `npx vite preview --port 4173` in one terminal and `URL=http://localhost:4173 node e2e/psd.mjs` in another, or limit the QA checks with `ONLY=<regex> node e2e/qa.mjs`.
 
+### The iOS app
+
+The native app in `ios/` has its own [readme](ios/README.md) with a code map and how to test it. `.github/workflows/ios.yml` builds and tests it on pull requests that touch `ios/`. If you change how the web editor renders, adjusts or filters, change `ios/HalftoneCore` to match and run `scripts/ios-fixtures.mjs` to update the results it is tested against.
+
+### The Android app
+
+The Android version in `android/` has its own [readme](android/README.md). Its engine, `android/core`, is tested against the same results as the iOS engine, so a change to how the web editor renders needs a matching change there too. `.github/workflows/android.yml` tests the engine, and the app on emulators, on pull requests that touch `android/`.
+
 ## How rendering works
 
 - App icons are original artwork drawn by `scripts/make-icons.mjs`; rerun it after changing them.
