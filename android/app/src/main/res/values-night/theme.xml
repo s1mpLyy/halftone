@@ -1,0 +1,6 @@
+<resources>
+    <style name="Theme.Halftone" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/window</item>
+    </style>
+    <color name="window">#121212</color>
+</resources>

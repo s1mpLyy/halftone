@@ -10,7 +10,7 @@ A layered photo editor that runs entirely in the browser. There is no server and
 
 - Layers, masks, 17 blend modes, adjustment layers, layer styles, editable text and shapes
 - Brushes, healing, clone stamp, selections, free transform, warp and liquify
-- Opens and saves PSD (with layers, editable text and layer effects), PNG, JPEG, WebP, GIF, TIFF, BMP, SVG and PDF export
+- Opens PSD and PSB (with layers, editable text and layer effects) and saves PSD, PNG, JPEG, WebP, GIF, TIFF, BMP, SVG and PDF export
 - On-device background removal and subject selection
 - Installable, works offline, autosaves
 - Works on phones and tablets: pinch to zoom, two fingers to pan, one finger to paint, with a phone layout for small screens
@@ -39,6 +39,14 @@ npm run dev        # http://localhost:5173
 
 `npm run build` writes a static site to `dist/` that you can host anywhere (see [Deploy](#deploy)). It also downloads the optional 178 MB high-detail AI model; set `HALFTONE_SKIP_MODELS=1` to skip that.
 
+## iPhone and iPad app
+
+[`ios/`](ios/README.md) holds a native iOS version, written in Swift. It opens and saves the same `.halftone` projects. Open `ios/Halftone.xcodeproj` in Xcode 26 or later to run it.
+
+## Android app
+
+[`android/`](android/README.md) holds a native Android version, written in Kotlin, for Android 10 and later. Its first version has adjustments, filters, crop, layers and export; the other tools are being added. It opens and saves the same `.halftone` projects.
+
 ## Use it as a library
 
 The editing engine is a separate package on npm, [`halftone-editor`](https://www.npmjs.com/package/halftone-editor): open an image, edit layers, apply adjustments and filters, add text and shapes, remove backgrounds, undo, and export, with no UI. `halftone-editor/ops` has the adjustments and filters as plain functions that also run in Node.
@@ -56,13 +64,14 @@ npm run e2e:package     # packs it, installs it in a fresh Vite app, type-checks
 
 ## Features
 
-- **Files:** open PNG, JPEG, WebP, GIF, BMP, TIFF, SVG, PSD; save or export PNG, JPEG, WebP, GIF, BMP, TIFF, SVG, PDF, PSD (with layers, editable text and layer effects) and the `.halftone` project format (keeps text, shapes, adjustment layers and styles editable). Save writes back to the opened file, drag and drop, paste from the clipboard, autosave to OPFS with restore on reload.
+- **Files:** open PNG, JPEG, WebP, GIF, BMP, TIFF, SVG, PSD, PSB; save or export PNG, JPEG, WebP, GIF, BMP, TIFF, SVG, PDF, PSD (with layers, editable text and layer effects) and the `.halftone` project format (keeps text, shapes, adjustment layers and styles editable). Save writes back to the opened file, drag and drop, paste from the clipboard, autosave to OPFS with restore on reload.
 - **Layers:** groups, opacity, 17 blend modes, layer masks, clipping masks, locks, merge/flatten, drag to reorder.
 - **Undo:** command-based history (pixel patches + structural snapshots) with a clickable history panel.
 - **View:** zoom, pan, rulers, draggable guides, grid, snapping, pixel grid at high zoom, multiple documents in tabs.
 - **Selections:** rectangle, ellipse, lasso, polygonal lasso, magic wand, color range; add/subtract/intersect; feather, expand, contract, border, invert; marching ants.
 - **Tools:** brush, pencil, eraser, paint bucket, gradient (linear/radial/reflected/angle), eyedropper, color picker, clone stamp, healing brush, spot healing, dodge, burn, blur, sharpen, smudge, crop, straighten, move (layer or selected pixels), free transform / perspective / warp, editable text, shapes (rectangle, ellipse, polygon, line) and a bezier pen.
 - **Adjustments** (destructive or as adjustment layers): brightness/contrast, levels, curves, exposure, hue/saturation, color balance, vibrance, black & white, invert, threshold, posterize.
+- **Presets:** 33 ready-made looks for everyday photos, portraits, film, cinema, outdoors and black & white, with adjustable strength. They are normal adjustment layers, so you can change them afterwards, and you can save your own settings as a preset.
 - **Filters:** gaussian, box and motion blur, unsharp mask, add noise, mosaic, twirl, pinch, spherize, wave, ripple, liquify. Heavy filters run in a Web Worker.
 - **On-device AI:** Select > Subject, an Object Selection tool (drag a box around an object) and Layer > Remove background (adds a layer mask, so it stays editable). Runs with onnxruntime-web in a Web Worker; nothing is uploaded. **AI quality** (Select or Layer menu, or the Object Selection options) picks the model: *Fast* (U²-Net small, 4.6 MB, under a second) or *High detail* (ISNet, 178 MB downloaded once, 4-7 s per photo, much better on hair, fur and thin parts). If the high-detail model can't load, it falls back to Fast. The runtime (~15 MB WASM) and models load only on first use and are cached.
 - **Layer styles:** drop shadow, inner shadow, stroke, outer glow, inner glow, bevel, satin, color overlay, gradient overlay (linear, radial, angle, reflected, diamond) and pattern overlay (built-in tiles or your own image), on layers and on groups.
@@ -71,14 +80,14 @@ npm run e2e:package     # packs it, installs it in a fresh Vite app, type-checks
 
 - Text layers are written as real Photoshop point text (font, size, colour, bold/italic, alignment, leading, tracking) and read back as editable Halftone text. Photoshop's own rendering is kept until you edit the text.
 - Every layer style above is written as a Photoshop layer effect and read back as an editable layer style (including disabled ones, the global light angle, effects on groups, and the patterns that pattern overlays use).
-- Approximated on import, with a warning: paragraph (box) text becomes point text, rotated/warped text loses its transform when edited, mixed styles use the first style, gradient/pattern strokes and glows become solid colours, non-inner bevel styles render as inner bevel. Vertical text and text on a path stay as pixels. Noise gradients become black to white, gradient midpoints become evenly spaced, gradient offsets and pattern rotation are not kept, and a pattern overlay whose pattern isn't in the file is dropped. Effects are drawn in Normal mode whatever blend mode the file gives them.
+- Approximated on import, with a warning: paragraph (box) text becomes point text, rotated/warped text loses its transform when edited, mixed styles use the first style, gradient/pattern strokes and glows become solid colours, non-inner bevel styles render as inner bevel. Vertical text and text on a path stay as pixels. Noise gradients become black to white, shape burst gradients become radial, gradient midpoints become evenly spaced, gradient offsets and pattern rotation are not kept, and a pattern overlay whose pattern isn't in the file is dropped. Effects are drawn in Normal mode whatever blend mode the file gives them.
 
 ## Install and offline use
 
 A production build is a Progressive Web App:
 
 - **Works offline.** `dist/sw.js` caches the whole app on the first visit (the AI runtime and models are cached the first time you use an AI feature instead); after that Halftone opens and every tool, filter and format works with no network. When a new version is deployed, a "new version is ready" notice offers to reload (unsaved images are kept and offered back).
-- **Installable.** Chrome and Edge show an install button in the address bar (also **File → Install Halftone…**); Safari uses Share → Add to Dock / Home Screen. The installed app registers as an "Open with" handler for PNG, JPEG, WebP, GIF, BMP, TIFF, SVG, PSD and `.halftone` files.
+- **Installable.** Chrome and Edge show an install button in the address bar (also **File → Install Halftone…**); Safari uses Share → Add to Dock / Home Screen. The installed app registers as an "Open with" handler for PNG, JPEG, WebP, GIF, BMP, TIFF, SVG, PSD, PSB and `.halftone` files.
 - **Save back to the same file.** Where the browser has the File System Access API (Chrome, Edge, Opera), **Open** keeps a handle to the file and **Save** (Ctrl+S) writes back to it, in its own format. **Save as…** (Ctrl+Shift+S) picks a new file and format, and **File → Open recent** reopens files from earlier sessions. Firefox and Safari fall back to the file picker and downloads.
 - **Autosave in OPFS.** While anything is unsaved, open images are copied every 20 s to the Origin Private File System (one PNG per layer plus a `session.json` written last, so a crash mid-save keeps the previous copy). Browsers that can't write OPFS from the page use IndexedDB instead. The copy is dropped once everything is saved.
 

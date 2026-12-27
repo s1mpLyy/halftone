@@ -6,3 +6,10 @@ e2e/out-*
 .wrangler
 public/models/isnet/
 packages/halftone-editor/models/
+.build/
+xcuserdata/
+DerivedData/
+.gradle/
+.kotlin/
+android/**/build/
+android/local.properties

@@ -13,7 +13,7 @@
     "e2e:fast": "node e2e/fastpaths.mjs",
     "e2e:firstrun": "node e2e/firstrun.mjs",
     "e2e:mobile": "node e2e/mobile.mjs",
-    "test": "node --experimental-strip-types --no-warnings --test test/psd-roundtrip.test.ts test/errors.test.ts && npm run build:lib && node --test test/package-ops.test.mjs",
+    "test": "node --experimental-strip-types --no-warnings --test test/psd-roundtrip.test.ts test/errors.test.ts test/presets.test.ts && npm run build:lib && node --test test/package-ops.test.mjs",
     "build:lib": "vite build -c vite.lib.config.ts && tsc -p tsconfig.lib.json && node scripts/copy-lib-models.mjs",
     "e2e:package": "npm run build:lib && node e2e/package.mjs",
     "notices": "node scripts/third-party-notices.mjs",
@@ -24,12 +24,12 @@
   "license": "MIT",
   "devDependencies": {
     "@types/node": "^26.6.12",
-    "playwright-core": "^1.66.0",
-    "typescript": "^7.0.2",
+    "playwright-core": "^1.66.1",
+    "typescript": "^7.1.2",
     "vite": "^8.4.4"
   },
   "dependencies": {
-    "ag-psd": "^34.2.6",
+    "ag-psd": "^34.2.8",
     "gifenc": "^1.0.3",
     "onnxruntime-web": "^1.31.1",
     "utif": "^3.1.0"

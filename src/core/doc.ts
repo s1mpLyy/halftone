@@ -1,5 +1,6 @@
 import { type Canvas, createCanvas, ctx2d, uid, type Rect, cloneCanvas, Emitter } from './util';
 import type { AdjustType } from '../ops/adjust';
+import type { PresetMark } from '../ops/presets';
 import { History } from './history';
 
 export const BLEND_MODES: [string, GlobalCompositeOperation][] = [
@@ -60,6 +61,8 @@ export interface Layer {
   shape: ShapeData | null;
   adjust: { type: AdjustType; params: any } | null;
   styles: LayerStyles | null;
+  /** Set on adjustment layers that a preset added. */
+  preset: PresetMark | null;
   version: number;
 }
 
@@ -76,7 +79,7 @@ export function newLayer(kind: LayerKind, w: number, h: number, name?: string): 
   return {
     id: uid(), name: name || 'Layer', kind, canvas: createCanvas(kind === 'group' || kind === 'adjustment' ? 1 : w, kind === 'group' || kind === 'adjustment' ? 1 : h), x: 0, y: 0,
     visible: true, opacity: 1, blend: 'source-over', locked: false, lockAlpha: false, clip: false,
-    mask: null, maskEnabled: true, children: [], expanded: true, text: null, shape: null, adjust: null, styles: null,
+    mask: null, maskEnabled: true, children: [], expanded: true, text: null, shape: null, adjust: null, styles: null, preset: null,
     version: ++gver,
   };
 }

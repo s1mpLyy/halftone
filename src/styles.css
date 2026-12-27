@@ -208,12 +208,41 @@ fieldset.fx .ctl .lbl { width: 70px; }
 .top-btn { width: 32px; height: 28px; margin-right: 2px; }
 .top-btn:disabled { opacity: .35; cursor: default; background: none; }
 .menu-btn, .panels-btn, .undo-btn, .redo-btn, .side-scrim { display: none; }
+.top-presets { display: inline-flex; align-items: center; gap: 5px; height: 24px; padding: 0 10px 0 7px; margin-right: 8px; background: var(--panel2); border: 1px solid var(--line); border-radius: 5px; color: var(--text); cursor: pointer; }
+.top-presets svg { width: 16px; height: 16px; color: var(--accent); }
+.top-presets:hover { border-color: var(--accent); }
+.top-presets:disabled { opacity: .35; cursor: default; border-color: var(--line); }
+
+/* presets */
+.dlg-overlay.side-dlg { background: none; justify-content: flex-end; align-items: stretch; padding: 32px 0 24px; }
+.side-dlg .dlg { width: 290px; min-width: 0; max-height: none; box-sizing: border-box; border-radius: 8px 0 0 8px; }
+.side-dlg .dlg-body { flex: 1; min-height: 0; overflow: hidden; }
+.side-dlg .ctl .lbl { width: auto; }
+.side-dlg .slider input[type=range] { min-width: 60px; }
+.pr { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 10px; }
+.pr-groups { display: flex; flex-wrap: wrap; gap: 4px; }
+.pr-group { background: #1a1c20; border: 1px solid var(--line); border-radius: 12px; padding: 3px 10px; color: var(--text); cursor: pointer; white-space: nowrap; }
+.pr-group.on { background: var(--accent); border-color: var(--accent); color: #1a1208; font-weight: 600; }
+.pr-tiles { flex: 1; min-height: 0; overflow-y: auto; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-content: start; gap: 8px; }
+.pr-tile { display: flex; flex-direction: column; gap: 4px; min-width: 0; padding: 3px; background: none; border: 0; color: var(--text); font-size: 11px; cursor: pointer; }
+.pr-pic { display: flex; align-items: center; justify-content: center; aspect-ratio: 1; border-radius: 6px; overflow: hidden; background: #1a1c20; font-size: 24px; }
+.pr-pic canvas { width: 100%; height: 100%; }
+.pr-tile:hover .pr-pic { outline: 1px solid var(--muted); }
+.pr-tile.on .pr-pic { outline: 3px solid var(--accent); }
+.pr-tile.on .pr-name { font-weight: 600; }
+.pr-group:focus-visible, .pr-tile:focus-visible, .top-presets:focus-visible { outline: 2px solid var(--accent2); }
+.pr-name { text-align: center; line-height: 1.25; overflow-wrap: anywhere; }
+.pr-own { display: flex; gap: 6px; } .pr-own:empty { display: none; }
+.pr-head { font-weight: 600; margin-top: 4px; }
 
 /* bigger touch targets wherever the main pointer is a finger */
 @media (pointer: coarse) {
   .undo-btn, .redo-btn { display: inline-flex; }
   .topbar { height: 40px; }
   .top-btn { width: 40px; height: 36px; }
+  .top-presets { height: 32px; }
+  .pr-group { padding: 7px 13px; border-radius: 16px; }
+  .side-dlg { padding-top: 40px !important; }
   .tool-btn { width: 40px; height: 40px; }
   .toolbar { width: 50px; }
   .menu-row { padding: 9px 10px; }
@@ -238,7 +267,9 @@ fieldset.fx .ctl .lbl { width: 70px; }
   .menu-btn, .panels-btn, .undo-btn, .redo-btn { display: inline-flex; }
   .menubar { display: none; }
   .brand { padding: 0 6px 0 2px; }
-  .brand span { display: none; }
+  .brand span, .top-presets span { display: none; }
+  .top-presets { width: 40px; height: 36px; padding: 0; justify-content: center; margin-right: 2px; background: none; border: 0; }
+  .top-presets svg { width: 20px; height: 20px; }
   .optionsbar { gap: 8px; padding: 3px 8px; font-size: 12px; }
   .opts { gap: 10px; }
   .hint { display: none; }
@@ -260,6 +291,12 @@ fieldset.fx .ctl .lbl { width: 70px; }
   .curves { height: min(256px, 70vw); }
   .export-prev { max-width: 100%; }
 }
+@media (max-width: 720px), (max-height: 500px) and (pointer: coarse) {
+  .side-dlg .dlg-head { display: none; }
+  .pr-groups { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; flex: none; }
+  .side-dlg .dlg-body { padding: 8px 14px 4px; gap: 4px; }
+  .side-dlg .dlg-foot { padding: 6px 14px 10px; }
+}
 /* phones held upright: tools run along the bottom and scroll sideways */
 @media (max-width: 720px) {
   .main { flex-direction: column; }
@@ -269,4 +306,12 @@ fieldset.fx .ctl .lbl { width: 70px; }
   .swatches { margin: 0 0 0 8px; height: 40px; }
   .cp { flex-direction: column; }
   .toasts { bottom: 96px; width: max-content; max-width: 92vw; }
+  /* presets along the bottom, so the photo stays in sight */
+  .dlg-overlay.side-dlg { align-items: flex-end; padding: 0 !important; }
+  .side-dlg .dlg { width: 100%; max-width: none; border-radius: 12px 12px 0 0; }
+  .pr { flex: none; gap: 4px; }
+  .pr-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .pr-groups, .pr-tiles { margin: 0 -14px; padding: 0 14px 2px; }
+  .pr-tiles { display: flex; overflow-x: auto; overflow-y: hidden; padding: 4px 14px; scrollbar-width: none; }
+  .pr-tile { flex: 0 0 76px; }
 }

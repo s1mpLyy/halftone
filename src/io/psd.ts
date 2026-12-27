@@ -4,6 +4,7 @@ import { compositeNew } from '../render/composite';
 import { adjustDef, type AdjustType } from '../ops/adjust';
 import { effectsToStyles, patternToPsd, patternsOf, stylesToEffects, textFromPsd, textToPsd } from './psdmap';
 import { Doc, type Layer, newLayer, BLEND_MODES, fontString, type TextData } from '../core/doc';
+import { sizeProblem } from '../core/docops';
 
 /** Em-top → alphabetic-baseline distance as a fraction of font size, measured with the browser's font. */
 const ascentCache = new Map<string, number>();
@@ -23,11 +24,13 @@ export function fontAscent(font: string, bold: boolean, italic: boolean): number
 }
 
 const toPsdBlend = (op: GlobalCompositeOperation): any => (op === 'source-over' ? 'normal' : op === 'lighter' ? 'linear dodge' : op.replace('-', ' '));
-function fromPsdBlend(b?: string): GlobalCompositeOperation {
+function fromPsdBlend(b: string | undefined, warn: (message: string) => void): GlobalCompositeOperation {
   if (!b || b === 'normal' || b === 'pass through') return 'source-over';
   if (b === 'linear dodge') return 'lighter';
   const op = b.replace(' ', '-') as GlobalCompositeOperation;
-  return BLEND_MODES.some(m => m[1] === op) ? op : 'source-over';
+  if (BLEND_MODES.some(m => m[1] === op)) return op;
+  warn(`Blend mode “${b}” isn’t supported and is shown as Normal`);
+  return 'source-over';
 }
 
 /** Grayscale PSD mask (white = visible) → our doc-sized alpha mask. */
@@ -82,7 +85,18 @@ function adjustToPsd(l: Layer): any {
   return null;
 }
 
+/** Pixel size from the PSD/PSB header (rows come before columns), or a message when a browser canvas can't hold it. */
+function psdSizeProblem(buf: ArrayBuffer): string | null {
+  if (buf.byteLength < 26) return null;
+  const v = new DataView(buf);
+  if (v.getUint32(0) !== 0x38425053) return null;   // '8BPS'
+  const w = v.getUint32(18), h = v.getUint32(14);
+  return w >= 1 && h >= 1 ? sizeProblem(w, h) : null;
+}
+
 export function readPSDFile(buf: ArrayBuffer, name: string): { doc: Doc; warnings: string[] } {
+  const tooBig = psdSizeProblem(buf);
+  if (tooBig) throw new Error(tooBig);
   const psd: Psd = readPsd(buf, { skipThumbnail: true });
   const doc = new Doc(psd.width, psd.height, name);
   const warnings = new Set<string>();
@@ -112,7 +126,7 @@ export function readPSDFile(buf: ArrayBuffer, name: string): { doc: Doc; warning
     l.opacity = pl.opacity ?? 1;
     l.visible = !pl.hidden;
     l.clip = !!pl.clipping;
-    l.blend = fromPsdBlend(pl.blendMode);
+    l.blend = fromPsdBlend(pl.blendMode, warn);
     if (pl.effects && l.kind !== 'adjustment') {
       l.styles = effectsToStyles(pl.effects, globalAngle, warn, psd.patterns);
     }
