@@ -1,6 +1,6 @@
 {
   "name": "halftone-editor",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Layered image editing for the browser: open, adjust, filter, add text and shapes, mask, transform, undo and export PNG/JPEG/WebP/PSD and more. On-device background removal. The engine behind the Halftone photo editor.",
   "type": "module",
   "main": "./dist/index.js",
@@ -52,7 +52,7 @@
     "url": "https://github.com/s1mplyy/halftone/issues"
   },
   "dependencies": {
-    "ag-psd": "^34.2.6",
+    "ag-psd": "^34.2.8",
     "gifenc": "^1.0.3",
     "onnxruntime-web": "^1.31.1",
     "utif": "^3.1.0"

@@ -2,7 +2,7 @@
 
 Layered image editing for the browser, as a library. It is the engine of the [Halftone](https://github.com/s1mplyy/halftone) photo editor ([live demo](https://photo-editor.hamzawi.dev/)) without its UI: the same layer model, compositor, undo history and file formats, so an edit made here gives the same pixels as in the app.
 
-- Open PNG, JPEG, WebP, GIF, BMP, TIFF, SVG, PSD and `.halftone` projects, or any canvas, `<img>`, `ImageBitmap` or `ImageData`.
+- Open PNG, JPEG, WebP, GIF, BMP, TIFF, SVG, PSD, PSB and `.halftone` projects, or any canvas, `<img>`, `ImageBitmap` or `ImageData`.
 - Layers with 17 blend modes, opacity, masks, clipping, groups, editable text and shapes, layer styles on layers and groups (drop shadow, inner shadow, stroke, glows, bevel, satin, color, gradient and pattern overlays).
 - 11 adjustments (levels, curves, hue/saturation…) applied directly or as adjustment layers, and 11 filters (blurs, unsharp mask, noise, mosaic, distortions). Heavy work runs in a Web Worker.
 - Selections (rectangle, ellipse, polygon, any `Path2D`, magic wand, mask) that limit every edit.
@@ -49,7 +49,7 @@ img.on('change', () => img.renderTo(canvas));          // re-render after every 
 
 | Call | What it does |
 | --- | --- |
-| `open(source, { name?, onWarnings? })` | Opens an image file, PSD or `.halftone` project (by extension or MIME type), a URL (fetched), an `ArrayBuffer`, or a canvas / `<img>` / `ImageBitmap` / `ImageData`. |
+| `open(source, { name?, onWarnings? })` | Opens an image file, PSD, PSB or `.halftone` project (by extension or MIME type), a URL (fetched), an `ArrayBuffer`, or a canvas / `<img>` / `ImageBitmap` / `ImageData`. |
 | `create(width, height, { background?, name? })` | A new image. `background` is a CSS color or `'transparent'` (default white). |
 | `img.clone()` | An independent copy with the same layers. |
 
