@@ -10,18 +10,15 @@ Fixes and gaps in what is already there.
 
 **Keyboard and screen readers**
 
-- Enter on a focused Cancel button should cancel ([#11](https://github.com/s1mplyy/halftone/issues/11))
 - Keep keyboard focus inside open dialogs ([#13](https://github.com/s1mplyy/halftone/issues/13))
 - Use menus and the layer list from the keyboard ([#14](https://github.com/s1mplyy/halftone/issues/14))
 
 **PSD files**
 
 - Keep per-channel curves, and warn about per-channel levels ([#16](https://github.com/s1mplyy/halftone/issues/16))
-- Keep Color Balance and Black & White adjustment layers ([#17](https://github.com/s1mplyy/halftone/issues/17))
 
 **Reliability**
 
-- Correct the first History entry after 80 steps ([#20](https://github.com/s1mplyy/halftone/issues/20))
 - Limit undo history by memory ([#21](https://github.com/s1mplyy/halftone/issues/21))
 - Fix the flaky offline reload test ([#31](https://github.com/s1mplyy/halftone/issues/31))
 - Run the browser tests in Firefox and WebKit ([#32](https://github.com/s1mplyy/halftone/issues/32))
