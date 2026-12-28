@@ -397,6 +397,36 @@ await check('canvas size / new doc dialogs clamp values', async () => {
   const j = p.locator('.dlg input[type=number]').first(); await j.fill(''); await j.dispatchEvent('change'); await okDlg();
   const w = await ev(`${H}.app.doc.w`); assert(w >= 1, 'new doc width ' + w);
 });
+for (const [control, expectedWidth] of [['Cancel', 60], ['Close', 60], ['OK', 30], ['Width (px)', 30]]) {
+  await check('image size dialog keyboard: Enter on ' + control, async () => {
+    await fresh(60, 40);
+    await ev(`${H}.D.imageSizeDialog()`);
+    const dlg = p.locator('.dlg');
+    const width = dlg.getByRole('spinbutton', { name: 'Width (px)', exact: true });
+    await p.waitForFunction(() => document.activeElement === document.querySelector('.dlg input[type=number]'));
+    await width.fill('30');
+    const focused = control === 'Width (px)' ? width : dlg.getByRole('button', { name: control, exact: true });
+    await focused.focus();
+    await p.keyboard.press('Enter');
+    await dlg.waitFor({ state: 'hidden' });
+    const actual = await ev(`${H}.app.doc.w`);
+    assert(actual === expectedWidth, 'expected width ' + expectedWidth + ', got ' + actual);
+  });
+}
+await check('close image dialog keyboard: Enter confirms with focus on the tab button', async () => {
+  await fresh(60, 40);
+  await ev(`${H}.A.newLayerAction()`);
+  assert(await ev(`${H}.app.doc.dirty`), 'image must have unsaved changes');
+  const close = p.locator('.tab.active').getByRole('button', { name: 'Close', exact: true });
+  await close.click();
+  const dlg = p.locator('.dlg');
+  await dlg.getByText('Close image', { exact: true }).waitFor();
+  assert(await close.evaluate(b => b === document.activeElement), 'focus did not stay on the tab button');
+  await p.keyboard.press('Enter');
+  await p.waitForFunction(() => document.querySelectorAll('.dlg').length !== 1);
+  assert(await dlg.count() === 0, 'a duplicate close dialog opened');
+  assert(await ev(`${H}.app.docs.length`) === 0, 'image was not closed');
+});
 await check('rapid Enter in a dialog applies once', async () => {
   await fresh();
   const h0 = await ev(`${H}.app.doc.history.index`);

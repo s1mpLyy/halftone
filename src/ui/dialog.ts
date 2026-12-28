@@ -31,7 +31,10 @@ export function dialog(title: string, body: HTMLElement | HTMLElement[], opts: {
   const onKey = (e: KeyboardEvent) => {
     if (open.at(-1) !== me) return;
     if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); cancel(); }
-    else if (e.key === 'Enter' && !(e.target instanceof HTMLTextAreaElement) && !(e.target instanceof HTMLSelectElement) && !(e.target as HTMLElement).closest?.('[data-own-enter]')) { e.preventDefault(); e.stopPropagation(); ok(); }
+    // Let buttons inside this dialog handle Enter natively (Cancel, Close, OK, or a custom action).
+    else if (e.key === 'Enter' && !(e.target instanceof HTMLButtonElement && box.contains(e.target)) &&
+      !(e.target instanceof HTMLTextAreaElement) && !(e.target instanceof HTMLSelectElement) &&
+      !(e.target as HTMLElement).closest?.('[data-own-enter]')) { e.preventDefault(); e.stopPropagation(); ok(); }
     else e.stopPropagation();
   };
   document.addEventListener('keydown', onKey, true);
