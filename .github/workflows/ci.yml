@@ -61,6 +61,7 @@ jobs:
       - run: node e2e/mobile.mjs
       - run: node e2e/presets.mjs
       - run: node e2e/history.mjs
+      - run: node e2e/dialog.mjs
       - run: node e2e/psd.mjs
       - run: node e2e/region.mjs
       - run: node e2e/fastpaths.mjs
